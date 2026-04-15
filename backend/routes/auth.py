@@ -5,21 +5,20 @@ import jwt
 import datetime
 from config import Config
 
-
 def register_routes(app):
-
+    
     @app.route('/api/register', methods=['POST'])
     def register():
         try:
             data = request.get_json()
-
+            
             # Check if user exists
             if User.query.filter_by(username=data['username']).first():
                 return jsonify({'error': 'Username already exists'}), 400
-
+            
             if User.query.filter_by(staff_id=data['staff_id']).first():
                 return jsonify({'error': 'Staff ID already registered'}), 400
-
+            
             # Create user
             user = User(
                 username=data['username'],
@@ -29,28 +28,28 @@ def register_routes(app):
                 role=data.get('role', 'responder')
             )
             user.set_password(data['password'])
-
+            
             db.session.add(user)
             db.session.commit()
-
+            
             return jsonify({
                 'message': 'User registered successfully',
                 'user': user.to_dict()
             }), 201
-
+            
         except Exception as e:
             return jsonify({'error': str(e)}), 500
-
+    
     @app.route('/api/login', methods=['POST'])
     def login():
         try:
             data = request.get_json()
-
+            
             user = User.query.filter_by(username=data['username']).first()
-
+            
             if not user or not user.check_password(data['password']):
                 return jsonify({'error': 'Invalid username or password'}), 401
-
+            
             # Generate JWT token
             token = jwt.encode({
                 'user_id': user.id,
@@ -58,22 +57,22 @@ def register_routes(app):
                 'role': user.role,
                 'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=24)
             }, Config.SECRET_KEY, algorithm='HS256')
-
+            
             return jsonify({
                 'message': 'Login successful',
                 'token': token,
                 'user': user.to_dict()
             }), 200
-
+            
         except Exception as e:
             return jsonify({'error': str(e)}), 500
-
+    
     @app.route('/api/me', methods=['GET'])
     def get_current_user():
         token = request.headers.get('Authorization', '').replace('Bearer ', '')
         if not token:
             return jsonify({'error': 'Token required'}), 401
-
+        
         try:
             payload = jwt.decode(token, Config.SECRET_KEY, algorithms=['HS256'])
             user = User.query.get(payload['user_id'])
