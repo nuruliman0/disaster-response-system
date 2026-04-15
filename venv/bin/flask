@@ -1,4 +1,4 @@
-#!/Users/mac/Desktop/disaster-response-system/venv/bin/python3.11
+#!/Users/mac/Desktop/disaster-response-system/venv/bin/python
 import sys
 from flask.cli import main
 if __name__ == '__main__':
