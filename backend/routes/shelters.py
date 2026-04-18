@@ -2,32 +2,7 @@
 from flask import request, jsonify
 from ..models.user import db
 from ..models.shelter import Shelter
-import jwt
-from ..config import Config
-
-def verify_token(token):
-    try:
-        return jwt.decode(token, Config.SECRET_KEY, algorithms=['HS256'])
-    except:
-        return None
-
-def get_token_from_header(request):
-    auth = request.headers.get('Authorization', '')
-    return auth.replace('Bearer ', '')
-
-def login_required(f):
-    from functools import wraps
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        token = get_token_from_header(request)
-        if not token:
-            return jsonify({'error': 'Token required'}), 401
-        payload = verify_token(token)
-        if not payload:
-            return jsonify({'error': 'Invalid or expired token'}), 401
-        request.current_user = payload
-        return f(*args, **kwargs)
-    return decorated
+from .auth import login_required
 
 def register_shelter_routes(app):
     

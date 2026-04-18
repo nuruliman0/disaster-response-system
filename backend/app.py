@@ -3,9 +3,16 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from .config import Config
 from .models.user import db, User
-from .routes.auth import register_routes
 from .models.shelter import Shelter
+from .models.resource import Resource
+from .models.incident import Incident
+from .models.alert import Alert
+from .models.prediction import Prediction
+from .routes.auth import register_routes
 from .routes.shelters import register_shelter_routes
+from .routes.resources import register_resource_routes
+from .routes.incidents import register_incident_routes
+from .routes.alerts import register_alert_routes
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -15,6 +22,9 @@ db.init_app(app)
 # Register all routes
 register_routes(app)
 register_shelter_routes(app)
+register_resource_routes(app)
+register_incident_routes(app)
+register_alert_routes(app)
 
 @app.route('/')
 def home():
@@ -30,8 +40,8 @@ def health():
 
 def init_db():
     with app.app_context():
-        db.create_all()  # This now creates users AND shelters
-        print("✅ Tables created: users, shelters")
+        db.create_all()
+        print("✅ Tables created: users, shelters, resources, incidents, alerts, predictions")
         
         # Create admin if not exists
         if not User.query.filter_by(username='admin').first():
@@ -46,12 +56,31 @@ def init_db():
             db.session.add(admin)
             db.session.commit()
             print("✅ Admin created: admin / admin123")
+        
+        # Create sample resources if none exist
+        if Resource.query.count() == 0:
+            shelters = Shelter.query.all()
+            if shelters:
+                sample_resources = [
+                    Resource(resource_type='medical_kit', quantity=50, shelter_id=shelters[0].id),
+                    Resource(resource_type='vehicle', quantity=5, shelter_id=shelters[0].id),
+                    Resource(resource_type='personnel', quantity=20, shelter_id=shelters[0].id),
+                ]
+                for r in sample_resources:
+                    db.session.add(r)
+                db.session.commit()
+                print("✅ Sample resources created")
 
 if __name__ == '__main__':
     init_db()
     print("\n🚀 Server running at http://127.0.0.1:5000")
-    print("📝 Endpoints:")
-    print("   POST /api/register - Register new user")
-    print("   POST /api/login    - Login")
-    print("   GET  /api/me       - Get current user\n")
+    print("\n📝 Available Endpoints:")
+    print("   POST /api/login")
+    print("   POST /api/register")
+    print("   GET  /api/shelters")
+    print("   GET  /api/resources")
+    print("   GET  /api/incidents")
+    print("   GET  /api/alerts")
+    print("   GET  /api/alerts/active")
+    print("\n")
     app.run(debug=True, host='127.0.0.1', port=5000)
