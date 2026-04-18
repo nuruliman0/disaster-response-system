@@ -1,9 +1,9 @@
 # routes/auth.py
 from flask import request, jsonify
-from models.user import db, User
+from ..models.user import User, db
 import jwt
 import datetime
-from config import Config
+from ..config import Config
 
 def register_routes(app):
     

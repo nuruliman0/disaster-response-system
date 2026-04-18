@@ -3,8 +3,8 @@ from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 import bcrypt
 
-
-db = SQLAlchemy()
+# Create SQLAlchemy instance with deferred app binding
+db = SQLAlchemy(session_options={"expire_on_commit": False})
 
 
 class User(db.Model):

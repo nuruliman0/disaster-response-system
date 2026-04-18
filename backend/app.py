@@ -1,9 +1,11 @@
 # app.py
 from flask import Flask, jsonify
 from flask_cors import CORS
-from config import Config
-from models.user import db, User
-from routes.auth import register_routes
+from .config import Config
+from .models.user import db, User
+from .routes.auth import register_routes
+from .models.shelter import Shelter
+from .routes.shelters import register_shelter_routes
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -12,6 +14,7 @@ db.init_app(app)
 
 # Register all routes
 register_routes(app)
+register_shelter_routes(app)
 
 @app.route('/')
 def home():
@@ -27,8 +30,8 @@ def health():
 
 def init_db():
     with app.app_context():
-        db.create_all()
-        print("✅ Tables created")
+        db.create_all()  # This now creates users AND shelters
+        print("✅ Tables created: users, shelters")
         
         # Create admin if not exists
         if not User.query.filter_by(username='admin').first():

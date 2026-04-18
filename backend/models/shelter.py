@@ -1,8 +1,6 @@
 # models/shelter.py
-from flask_sqlalchemy import SQLAlchemy
+from .user import db
 from datetime import datetime
-
-db = SQLAlchemy()
 
 class Shelter(db.Model):
     __tablename__ = 'shelters'

@@ -1,8 +1,9 @@
 # routes/shelters.py
 from flask import request, jsonify
-from models.shelter import db, Shelter
+from ..models.user import db
+from ..models.shelter import Shelter
 import jwt
-from config import Config
+from ..config import Config
 
 def verify_token(token):
     try:
