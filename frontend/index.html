@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Industrial Zones Viewer</title>
+  <link rel="stylesheet" href="/frontend/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Disaster Response System</p>
+        <h1>Industrial Zones Map Viewer</h1>
+        <p class="hero-copy">
+          Explore industrial landuse data from OpenStreetMap, refresh it for a selected place,
+          and preview the generated map image without editing backend code.
+        </p>
+      </div>
+      <div class="hero-badge">
+        <span>Live OSM fetch</span>
+        <strong>Place-aware geodata</strong>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Login</h2>
+          <p>Use your API credentials to access the protected geodata routes.</p>
+        </div>
+
+        <form id="login-form" class="stack">
+          <label>
+            <span>Username</span>
+            <input id="username" name="username" type="text" value="admin" required>
+          </label>
+          <label>
+            <span>Password</span>
+            <input id="password" name="password" type="password" value="admin123" required>
+          </label>
+          <div class="button-row">
+            <button type="submit">Login</button>
+            <button type="button" id="clear-token" class="ghost-button">Clear Token</button>
+          </div>
+        </form>
+
+        <div class="status-box">
+          <strong>Auth Status</strong>
+          <p id="auth-status">Not logged in</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Map Controls</h2>
+          <p>Select a state or type another place string supported by OpenStreetMap.</p>
+        </div>
+
+        <div class="stack">
+          <label>
+            <span>Place</span>
+            <input id="place-input" list="place-options" value="Melaka, Malaysia" autocomplete="off">
+            <datalist id="place-options"></datalist>
+          </label>
+
+          <div class="button-row">
+            <button type="button" id="load-data">Load Existing</button>
+            <button type="button" id="refresh-data" class="accent-button">Refresh from OpenStreetMap</button>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <article class="summary-card">
+            <span class="summary-label">Selected Place</span>
+            <strong id="summary-place">Melaka, Malaysia</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Feature Count</span>
+            <strong id="summary-count">-</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Dataset Status</span>
+            <strong id="summary-status">Waiting</strong>
+          </article>
+        </div>
+
+        <div class="status-box">
+          <strong>Activity</strong>
+          <p id="activity-status">Ready when you are.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="content-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Generated Map</h2>
+          <p>The rendered plot image produced by the backend plotting script.</p>
+        </div>
+        <div class="image-frame">
+          <img id="map-image" alt="Industrial zones map preview">
+          <div id="image-placeholder" class="image-placeholder">
+            Refresh or load a place to see the map image here.
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Named Industrial Zones</h2>
+          <p>A quick preview of the named features in the current dataset.</p>
+        </div>
+        <ul id="zone-list" class="zone-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <script src="/frontend/app.js"></script>
+</body>
+</html>

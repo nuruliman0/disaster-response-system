@@ -1,5 +1,7 @@
 # app.py
-from flask import Flask, jsonify
+import os
+from pathlib import Path
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from .config import Config
 from .models.user import db, User
@@ -13,11 +15,13 @@ from .routes.shelters import register_shelter_routes
 from .routes.resources import register_resource_routes
 from .routes.incidents import register_incident_routes
 from .routes.alerts import register_alert_routes
+from .routes.geodata import register_geodata_routes
 
 app = Flask(__name__)
 app.config.from_object(Config)
 CORS(app)
 db.init_app(app)
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 
 # Register all routes
 register_routes(app)
@@ -25,18 +29,30 @@ register_shelter_routes(app)
 register_resource_routes(app)
 register_incident_routes(app)
 register_alert_routes(app)
+register_geodata_routes(app)
 
 @app.route('/')
 def home():
     return jsonify({
         'message': 'Industrial Disaster Risk Prediction API',
         'version': '1.0',
-        'status': 'running'
+        'status': 'running',
+        'geospatial_support': True
     })
 
 @app.route('/api/health')
 def health():
     return jsonify({'status': 'healthy'})
+
+
+@app.route('/industrial-zones-viewer')
+def industrial_zones_viewer():
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+
+@app.route('/frontend/<path:filename>')
+def frontend_assets(filename):
+    return send_from_directory(FRONTEND_DIR, filename)
 
 def init_db():
     with app.app_context():
@@ -73,7 +89,11 @@ def init_db():
 
 if __name__ == '__main__':
     init_db()
-    print("\n🚀 Server running at http://127.0.0.1:5000")
+    port = int(os.getenv('FLASK_PORT', 5000))
+    host = os.getenv('FLASK_HOST', '127.0.0.1')
+    debug = os.getenv('FLASK_ENV') == 'development'
+    
+    print(f"\n🚀 Server running at http://{host}:{port}")
     print("\n📝 Available Endpoints:")
     print("   POST /api/login")
     print("   POST /api/register")
@@ -82,5 +102,9 @@ if __name__ == '__main__':
     print("   GET  /api/incidents")
     print("   GET  /api/alerts")
     print("   GET  /api/alerts/active")
+    print("   GET  /api/industrial-zones")
+    print("   GET  /api/industrial-zones/plot")
+    print("   POST /api/industrial-zones/refresh")
+    print("   GET  /industrial-zones-viewer")
     print("\n")
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    app.run(debug=debug, host=host, port=port)
