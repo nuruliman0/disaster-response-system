@@ -61,6 +61,10 @@ def register_page():
 def dashboard_page():
     return send_from_directory(FRONTEND_DIR, 'index.html')
 
+@app.route('/shelters')
+def shelters_page():
+    return send_from_directory(FRONTEND_DIR, 'shelters.html')
+
 
 @app.route('/industrial-zones-viewer')
 def industrial_zones_viewer():
@@ -141,6 +145,7 @@ if __name__ == '__main__':
     print("   GET  /login")
     print("   GET  /register")
     print("   GET  /dashboard")
+    print("   GET  /shelters")
     print("   GET  /industrial-zones-viewer")
     print("\n")
     app.run(debug=debug, host=host, port=port)

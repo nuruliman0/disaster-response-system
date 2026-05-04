@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shelter Management | Disaster Response</title>
+  <link rel="stylesheet" href="/frontend/styles.css">
+  <style>
+    .table-container {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(120, 53, 15, 0.1);
+    }
+    th {
+      background: rgba(234, 88, 12, 0.08);
+      font-weight: 600;
+      color: var(--accent-strong);
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .action-btn {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+    .delete-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <nav class="navbar">
+      <a href="/dashboard" class="navbar-brand">Disaster Response</a>
+      <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/shelters" class="active">Shelters</a>
+        <a href="/login" id="nav-login">Login</a>
+      </div>
+    </nav>
+    
+    <section class="dashboard-topbar">
+      <div>
+        <p class="eyebrow">Disaster Response System</p>
+        <h1>Shelter Management</h1>
+      </div>
+      <div class="session-card">
+        <span id="session-name">Checking session...</span>
+        <strong id="session-role">-</strong>
+        <button type="button" id="logout-button" class="ghost-button">Logout</button>
+      </div>
+    </section>
+
+    <div class="content-grid" style="grid-template-columns: 1fr;">
+      
+      <!-- List of Shelters -->
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Active Shelters</h2>
+          <p>View and manage all registered emergency shelters and their capacities.</p>
+        </div>
+        <div class="status-box" id="shelter-status">
+          <strong>Status</strong>
+          <p>Loading shelters...</p>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Address</th>
+                <th>Capacity</th>
+                <th>Occupancy</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="shelters-tbody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="panel-grid">
+        <!-- Add New Shelter Form -->
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Add New Shelter</h2>
+            <p>Register a new shelter location.</p>
+          </div>
+          <form id="add-shelter-form" class="stack">
+            <label>
+              <span>Shelter Name</span>
+              <input type="text" id="sh-name" required>
+            </label>
+            <label>
+              <span>Address</span>
+              <input type="text" id="sh-address" required>
+            </label>
+            <div class="form-grid">
+              <label>
+                <span>Latitude</span>
+                <input type="number" step="0.0001" id="sh-lat" value="3.14" required>
+              </label>
+              <label>
+                <span>Longitude</span>
+                <input type="number" step="0.0001" id="sh-lng" value="101.69" required>
+              </label>
+              <label>
+                <span>Max Capacity</span>
+                <input type="number" id="sh-cap" required>
+              </label>
+              <label>
+                <span>Contact Phone</span>
+                <input type="text" id="sh-phone">
+              </label>
+            </div>
+            <button type="submit" class="accent-button">Register Shelter</button>
+          </form>
+        </section>
+
+        <!-- Manage Resources Form -->
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Add Resource to Shelter</h2>
+            <p>Deploy resources (medical kits, vehicles, personnel) to a shelter.</p>
+          </div>
+          <form id="add-resource-form" class="stack">
+            <label>
+              <span>Select Shelter</span>
+              <select id="rs-shelter" required>
+                <!-- Populated via JS -->
+              </select>
+            </label>
+            <label>
+              <span>Resource Type</span>
+              <select id="rs-type" required>
+                <option value="medical_kit">Medical Kit</option>
+                <option value="vehicle">Emergency Vehicle</option>
+                <option value="personnel">Rescue Personnel</option>
+                <option value="food_water">Food & Water</option>
+              </select>
+            </label>
+            <label>
+              <span>Quantity</span>
+              <input type="number" id="rs-qty" required>
+            </label>
+            <button type="submit" class="accent-button" style="margin-top: 10px;">Deploy Resource</button>
+          </form>
+          <div id="resource-status" style="margin-top:14px; font-size: 0.85rem; color: var(--accent-strong);"></div>
+        </section>
+      </div>
+      
+    </div>
+  </main>
+  <script src="/frontend/shelters.js"></script>
+</body>
+</html>
