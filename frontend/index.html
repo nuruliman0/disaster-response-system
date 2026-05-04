@@ -4,57 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Industrial Zones Viewer</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
   <link rel="stylesheet" href="/frontend/styles.css">
 </head>
 <body>
   <main class="page-shell">
-    <section class="hero">
+    <section class="dashboard-topbar">
       <div>
         <p class="eyebrow">Disaster Response System</p>
-        <h1>Industrial Zones Map Viewer</h1>
-        <p class="hero-copy">
-          Explore industrial landuse data from OpenStreetMap, refresh it for a selected place,
-          and preview the generated map image without editing backend code.
-        </p>
+        <h1>Response Dashboard</h1>
       </div>
-      <div class="hero-badge">
-        <span>Live OSM fetch</span>
-        <strong>Place-aware geodata</strong>
+      <div class="session-card">
+        <span id="session-name">Checking session...</span>
+        <strong id="session-role">-</strong>
+        <button type="button" id="logout-button" class="ghost-button">Logout</button>
       </div>
     </section>
 
     <section class="panel-grid">
       <section class="panel">
         <div class="panel-heading">
-          <h2>Login</h2>
-          <p>Use your API credentials to access the protected geodata routes.</p>
-        </div>
-
-        <form id="login-form" class="stack">
-          <label>
-            <span>Username</span>
-            <input id="username" name="username" type="text" value="admin" required>
-          </label>
-          <label>
-            <span>Password</span>
-            <input id="password" name="password" type="password" value="admin123" required>
-          </label>
-          <div class="button-row">
-            <button type="submit">Login</button>
-            <button type="button" id="clear-token" class="ghost-button">Clear Token</button>
-          </div>
-        </form>
-
-        <div class="status-box">
-          <strong>Auth Status</strong>
-          <p id="auth-status">Not logged in</p>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading">
           <h2>Map Controls</h2>
-          <p>Select a state or type another place string supported by OpenStreetMap.</p>
+          <p>Select a Malaysian state or federal territory from the dropdown.</p>
         </div>
 
         <div class="stack">
@@ -99,9 +75,21 @@
       <section class="panel">
         <div class="panel-heading">
           <h2>Generated Map</h2>
-          <p>The rendered plot image produced by the backend plotting script.</p>
+          <p>Switch between interactive zoom map and rendered image preview.</p>
+        </div>
+        <div class="map-toolbar">
+          <div class="button-row">
+            <button type="button" id="mode-interactive" class="accent-button">Interactive</button>
+            <button type="button" id="mode-image" class="ghost-button">Image Preview</button>
+          </div>
+          <div class="button-row">
+            <button type="button" id="zoom-in">Zoom In</button>
+            <button type="button" id="zoom-out">Zoom Out</button>
+            <button type="button" id="reset-view">Reset View</button>
+          </div>
         </div>
         <div class="image-frame">
+          <div id="map-canvas" class="map-canvas"></div>
           <img id="map-image" alt="Industrial zones map preview">
           <div id="image-placeholder" class="image-placeholder">
             Refresh or load a place to see the map image here.
@@ -129,6 +117,11 @@
     </section>
   </main>
 
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
   <script src="/frontend/app.js"></script>
 </body>
 </html>

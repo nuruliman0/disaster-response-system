@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | Disaster Response System</title>
+  <link rel="stylesheet" href="/frontend/styles.css">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-panel">
+      <div class="login-brand">
+        <p class="eyebrow">Disaster Response System</p>
+        <h1>Operations Login</h1>
+        <p>Sign in with a database user account to access the response dashboard.</p>
+      </div>
+
+      <form id="login-form" class="login-form">
+        <label>
+          <span>Username</span>
+          <input id="username" name="username" type="text" value="admin" autocomplete="username" required>
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="password" name="password" type="password" value="admin123" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="accent-button">Sign In</button>
+      </form>
+      <div style="margin-top: 16px; text-align: center;">
+        <a href="/register" style="color: var(--accent-strong); font-size: 0.9rem; text-decoration: none; font-weight: 600;">Create a new account</a>
+      </div>
+
+      <div class="status-box">
+        <strong>Status</strong>
+        <p id="login-status">Ready.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/frontend/login.js"></script>
+</body>
+</html>

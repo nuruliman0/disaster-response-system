@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register | Disaster Response System</title>
+  <link rel="stylesheet" href="/frontend/styles.css">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-panel">
+      <div class="login-brand">
+        <p class="eyebrow">Disaster Response System</p>
+        <h1>Create Account</h1>
+        <p>Register a new operator or field responder account.</p>
+      </div>
+
+      <form id="register-form" class="login-form">
+        <label>
+          <span>Username</span>
+          <input id="reg-username" name="username" type="text" autocomplete="username" required>
+        </label>
+        
+        <label>
+          <span>Full Name</span>
+          <input id="reg-fullname" name="fullname" type="text" required>
+        </label>
+
+        <label>
+          <span>Staff ID</span>
+          <input id="reg-staffid" name="staffid" type="text" required>
+        </label>
+
+        <label>
+          <span>Phone Number</span>
+          <input id="reg-phone" name="phone" type="text">
+        </label>
+        
+        <label>
+          <span>Role</span>
+          <select id="reg-role" name="role" required>
+            <option value="responder">Field Responder</option>
+            <option value="admin">System Administrator</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Password</span>
+          <input id="reg-password" name="password" type="password" autocomplete="new-password" required>
+        </label>
+        
+        <button type="submit" class="accent-button">Register</button>
+      </form>
+
+      <div style="margin-top: 16px; text-align: center;">
+        <a href="/login" style="color: var(--accent-strong); font-size: 0.9rem; text-decoration: none; font-weight: 600;">Already have an account? Sign in</a>
+      </div>
+
+      <div class="status-box">
+        <strong>Status</strong>
+        <p id="register-status">Ready to register.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/frontend/register.js"></script>
+</body>
+</html>

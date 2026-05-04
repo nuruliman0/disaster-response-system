@@ -49,11 +49,13 @@ Optional large-area dataset still separate:
 
 ## Demo Route
 
-- Viewer page: `/industrial-zones-viewer`
+- Login page: `/login`
+- Dashboard page: `/dashboard`
+- Legacy viewer page: `/industrial-zones-viewer`
 
 ## Demo Flow
 
-1. Log in on the viewer page.
+1. Log in on `/login`.
 2. Choose a Malaysian state or federal territory from the dropdown.
 3. Click `Load Existing` to show prepared GIS data instantly.
 4. Use `Refresh from OpenStreetMap` only if you want to re-fetch that place live.

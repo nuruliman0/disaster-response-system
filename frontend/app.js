@@ -1,16 +1,29 @@
+const TOKEN_KEY = "industrialZonesToken";
+const USER_KEY = "industrialZonesUser";
+
 const state = {
-  token: localStorage.getItem("industrialZonesToken") || "",
+  token: localStorage.getItem(TOKEN_KEY) || "",
+  user: JSON.parse(localStorage.getItem(USER_KEY) || "null"),
   imageUrl: null,
   zoneNames: [],
   catalog: null,
+  leafletReady: typeof window.L !== "undefined",
+  mapMode: typeof window.L !== "undefined" ? "interactive" : "image",
+  map: null,
+  geoJsonLayer: null,
+  selectedFeatureLayer: null,
+  fullBounds: null,
+  currentGeojson: null,
+  zoneLayerByName: {},
 };
 
+const DEFAULT_MAP_CENTER = [4.2105, 101.9758];
+const DEFAULT_MAP_ZOOM = 6;
+
 const elements = {
-  authStatus: document.getElementById("auth-status"),
-  loginForm: document.getElementById("login-form"),
-  username: document.getElementById("username"),
-  password: document.getElementById("password"),
-  clearToken: document.getElementById("clear-token"),
+  sessionName: document.getElementById("session-name"),
+  sessionRole: document.getElementById("session-role"),
+  logoutButton: document.getElementById("logout-button"),
   placeSelect: document.getElementById("place-select"),
   loadButton: document.getElementById("load-data"),
   refreshButton: document.getElementById("refresh-data"),
@@ -20,16 +33,79 @@ const elements = {
   summaryStatus: document.getElementById("summary-status"),
   summaryReady: document.getElementById("summary-ready"),
   mapImage: document.getElementById("map-image"),
+  mapCanvas: document.getElementById("map-canvas"),
   imagePlaceholder: document.getElementById("image-placeholder"),
+  modeInteractive: document.getElementById("mode-interactive"),
+  modeImage: document.getElementById("mode-image"),
+  zoomIn: document.getElementById("zoom-in"),
+  zoomOut: document.getElementById("zoom-out"),
+  resetView: document.getElementById("reset-view"),
   zoneSearch: document.getElementById("zone-search"),
   zoneCount: document.getElementById("zone-count"),
   zoneList: document.getElementById("zone-list"),
 };
 
-function setAuthStatus() {
-  elements.authStatus.textContent = state.token
-    ? "Token saved. You can load or refresh map data now."
-    : "Not logged in";
+const mapStyles = {
+  default: {
+    color: "#92400e",
+    weight: 1,
+    fillColor: "#d97706",
+    fillOpacity: 0.55,
+  },
+  selected: {
+    color: "#7c2d12",
+    weight: 3,
+    fillColor: "#f97316",
+    fillOpacity: 0.82,
+  },
+};
+
+function setSession(user) {
+  if (!user) {
+    elements.sessionName.textContent = "No active session";
+    elements.sessionRole.textContent = "-";
+    elements.refreshButton.style.display = "none";
+    return;
+  }
+
+  elements.sessionName.textContent = user.full_name || user.username;
+  elements.sessionRole.textContent = (user.role || "user").toUpperCase();
+  
+  if (user.role !== "admin") {
+    elements.refreshButton.style.display = "none";
+    setActivity("Responder view. GIS maps are read-only.");
+  } else {
+    elements.refreshButton.style.display = "inline-block";
+  }
+}
+
+function logout() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  state.token = "";
+  state.user = null;
+  window.location.href = "/login";
+}
+
+async function requireSession() {
+  if (!state.token) {
+    window.location.href = "/login";
+    return false;
+  }
+
+  setSession(state.user);
+
+  try {
+    const response = await apiFetch("/api/me");
+    const user = await response.json();
+    state.user = user;
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    setSession(user);
+    return true;
+  } catch (error) {
+    logout();
+    return false;
+  }
 }
 
 function setActivity(message) {
@@ -71,7 +147,7 @@ async function apiFetch(url, options = {}) {
       const errorData = await response.json();
       errorMessage = errorData.details || errorData.error || errorData.message || errorMessage;
     } catch (error) {
-      // Keep the fallback message when the response is not JSON.
+      // Keep fallback message for non-JSON response.
     }
     throw new Error(errorMessage);
   }
@@ -79,41 +155,150 @@ async function apiFetch(url, options = {}) {
   return response;
 }
 
-async function login(event) {
-  event.preventDefault();
-  setActivity("Signing in...");
+function initLeafletMap() {
+  if (!state.leafletReady || state.map) {
+    return;
+  }
 
-  try {
-    const response = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        username: elements.username.value.trim(),
-        password: elements.password.value,
-      }),
-    });
+  state.map = window.L.map(elements.mapCanvas, {
+    zoomControl: true,
+    minZoom: 4,
+  }).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
 
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || "Login failed");
-    }
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(state.map);
+}
 
-    state.token = data.token;
-    localStorage.setItem("industrialZonesToken", state.token);
-    setAuthStatus();
-    setActivity(`Logged in as ${data.user.username}.`);
-    await populatePlaces();
-    await loadCatalog();
-  } catch (error) {
-    setActivity(error.message);
+function clearSelectedFeature() {
+  if (!state.selectedFeatureLayer || !state.geoJsonLayer) {
+    state.selectedFeatureLayer = null;
+    return;
+  }
+  state.geoJsonLayer.resetStyle(state.selectedFeatureLayer);
+  state.selectedFeatureLayer = null;
+}
+
+function resetInteractiveView() {
+  clearSelectedFeature();
+
+  if (!state.map) {
+    return;
+  }
+
+  if (state.fullBounds && state.fullBounds.isValid()) {
+    state.map.fitBounds(state.fullBounds, { padding: [24, 24], maxZoom: 12 });
+  } else {
+    state.map.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
   }
 }
 
-function clearToken() {
-  state.token = "";
-  localStorage.removeItem("industrialZonesToken");
-  setAuthStatus();
-  setActivity("Saved token removed.");
+function focusFeatureLayer(layer) {
+  if (!state.map || !layer) {
+    return;
+  }
+
+  if (state.selectedFeatureLayer === layer) {
+    resetInteractiveView();
+    return;
+  }
+
+  clearSelectedFeature();
+  state.selectedFeatureLayer = layer;
+  layer.setStyle(mapStyles.selected);
+  layer.bringToFront();
+
+  const bounds = layer.getBounds();
+  if (bounds && bounds.isValid()) {
+    state.map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 });
+  }
+}
+
+function renderInteractiveMap(geojson, place) {
+  if (!state.leafletReady) {
+    setMapMode("image");
+    setActivity("Interactive map library was not loaded. Falling back to image preview.");
+    return;
+  }
+
+  initLeafletMap();
+  state.currentGeojson = geojson;
+  state.zoneLayerByName = {};
+
+  if (state.geoJsonLayer) {
+    state.map.removeLayer(state.geoJsonLayer);
+  }
+
+  state.geoJsonLayer = window.L.geoJSON(geojson, {
+    style: mapStyles.default,
+    onEachFeature: (feature, layer) => {
+      const name = (feature?.properties?.name || "").trim();
+      if (name && !state.zoneLayerByName[name]) {
+        state.zoneLayerByName[name] = layer;
+      }
+
+      layer.bindTooltip(name || "Unnamed industrial zone", {
+        sticky: true,
+        direction: "top",
+        opacity: 0.95,
+      });
+      layer.on("click", () => focusFeatureLayer(layer));
+    },
+  }).addTo(state.map);
+
+  const layerCount = state.geoJsonLayer.getLayers().length;
+  state.fullBounds = layerCount > 0 ? state.geoJsonLayer.getBounds() : null;
+
+  clearSelectedFeature();
+  if (state.fullBounds && state.fullBounds.isValid()) {
+    state.map.fitBounds(state.fullBounds, { padding: [24, 24], maxZoom: 12 });
+  } else {
+    state.map.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+  }
+
+  if (state.mapMode === "interactive") {
+    elements.imagePlaceholder.textContent = `Interactive map loaded for ${place}. Click an area to zoom in. Click again to zoom out.`;
+    elements.imagePlaceholder.style.display = "grid";
+    elements.imagePlaceholder.style.pointerEvents = "none";
+    window.setTimeout(() => {
+      elements.imagePlaceholder.style.display = "none";
+      elements.imagePlaceholder.style.pointerEvents = "auto";
+    }, 2400);
+  }
+}
+
+function setMapMode(mode) {
+  if (mode === "interactive" && !state.leafletReady) {
+    state.mapMode = "image";
+  } else {
+    state.mapMode = mode;
+  }
+
+  const interactive = state.mapMode === "interactive";
+
+  elements.modeInteractive.classList.toggle("mode-button-active", interactive);
+  elements.modeImage.classList.toggle("mode-button-active", !interactive);
+  elements.zoomIn.disabled = !interactive;
+  elements.zoomOut.disabled = !interactive;
+  elements.resetView.disabled = !interactive;
+
+  elements.mapCanvas.style.display = interactive ? "block" : "none";
+
+  if (interactive) {
+    elements.mapImage.style.display = "none";
+    elements.imagePlaceholder.style.display = state.currentGeojson ? "none" : "grid";
+    initLeafletMap();
+    window.setTimeout(() => {
+      if (state.map) {
+        state.map.invalidateSize();
+      }
+    }, 30);
+    return;
+  }
+
+  elements.mapImage.style.display = state.imageUrl ? "block" : "none";
+  elements.imagePlaceholder.style.display = state.imageUrl ? "none" : "grid";
 }
 
 async function populatePlaces() {
@@ -199,6 +384,15 @@ function renderNamedZones() {
   names.forEach((name) => {
     const item = document.createElement("li");
     item.textContent = name;
+    item.addEventListener("click", () => {
+      if (state.mapMode !== "interactive") {
+        setMapMode("interactive");
+      }
+      const layer = state.zoneLayerByName[name];
+      if (layer) {
+        focusFeatureLayer(layer);
+      }
+    });
     elements.zoneList.appendChild(item);
   });
 }
@@ -213,8 +407,10 @@ async function loadPlot(place) {
 
   state.imageUrl = URL.createObjectURL(blob);
   elements.mapImage.src = state.imageUrl;
-  elements.mapImage.style.display = "block";
-  elements.imagePlaceholder.style.display = "none";
+  if (state.mapMode === "image") {
+    elements.mapImage.style.display = "block";
+    elements.imagePlaceholder.style.display = "none";
+  }
 }
 
 async function loadDataset({ refresh }) {
@@ -259,14 +455,16 @@ async function loadDataset({ refresh }) {
     elements.summaryStatus.textContent = "Ready";
     state.zoneNames = extractZoneNames(data.geojson);
     renderNamedZones();
+    renderInteractiveMap(data.geojson, place);
     await loadPlot(place);
     setActivity(
-      `Loaded ${data.feature_count} industrial features and ${state.zoneNames.length} named zones for ${place}.`
+      `Loaded ${data.feature_count} industrial features and ${state.zoneNames.length} named zones for ${place}. Click any area to zoom in/out.`
     );
   } catch (error) {
     elements.summaryStatus.textContent = "Error";
     elements.summaryCount.textContent = "-";
     state.zoneNames = [];
+    state.currentGeojson = null;
     elements.zoneCount.textContent = "0";
     elements.zoneList.innerHTML = '<li class="empty">No data loaded yet.</li>';
     elements.mapImage.style.display = "none";
@@ -278,18 +476,34 @@ async function loadDataset({ refresh }) {
   }
 }
 
-elements.loginForm.addEventListener("submit", login);
-elements.clearToken.addEventListener("click", clearToken);
+elements.logoutButton.addEventListener("click", logout);
 elements.loadButton.addEventListener("click", () => loadDataset({ refresh: false }));
 elements.refreshButton.addEventListener("click", () => loadDataset({ refresh: true }));
 elements.zoneSearch.addEventListener("input", renderNamedZones);
 
-setAuthStatus();
+elements.modeInteractive.addEventListener("click", () => setMapMode("interactive"));
+elements.modeImage.addEventListener("click", () => setMapMode("image"));
+elements.zoomIn.addEventListener("click", () => {
+  if (state.map) {
+    state.map.zoomIn();
+  }
+});
+elements.zoomOut.addEventListener("click", () => {
+  if (state.map) {
+    state.map.zoomOut();
+  }
+});
+elements.resetView.addEventListener("click", resetInteractiveView);
+
 elements.summaryReady.textContent = "-";
 elements.zoneCount.textContent = "0";
 elements.zoneList.innerHTML = '<li class="empty">No data loaded yet.</li>';
+setMapMode(state.mapMode);
 
-if (state.token) {
+requireSession().then((authenticated) => {
+  if (!authenticated) {
+    return;
+  }
   populatePlaces();
   loadCatalog();
-}
+});

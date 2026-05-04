@@ -45,6 +45,21 @@ def health():
     return jsonify({'status': 'healthy'})
 
 
+@app.route('/login')
+def login_page():
+    return send_from_directory(FRONTEND_DIR, 'login.html')
+
+
+@app.route('/register')
+def register_page():
+    return send_from_directory(FRONTEND_DIR, 'register.html')
+
+
+@app.route('/dashboard')
+def dashboard_page():
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+
 @app.route('/industrial-zones-viewer')
 def industrial_zones_viewer():
     return send_from_directory(FRONTEND_DIR, 'index.html')
@@ -72,6 +87,20 @@ def init_db():
             db.session.add(admin)
             db.session.commit()
             print("✅ Admin created: admin / admin123")
+        
+        # Create responder if not exists
+        if not User.query.filter_by(username='responder').first():
+            responder = User(
+                username='responder',
+                full_name='Field Responder',
+                staff_id='RESP002',
+                phone_number='0198765432',
+                role='responder'
+            )
+            responder.set_password('responder123')
+            db.session.add(responder)
+            db.session.commit()
+            print("✅ Responder created: responder / responder123")
         
         # Create sample resources if none exist
         if Resource.query.count() == 0:
@@ -105,6 +134,9 @@ if __name__ == '__main__':
     print("   GET  /api/industrial-zones")
     print("   GET  /api/industrial-zones/plot")
     print("   POST /api/industrial-zones/refresh")
+    print("   GET  /login")
+    print("   GET  /register")
+    print("   GET  /dashboard")
     print("   GET  /industrial-zones-viewer")
     print("\n")
     app.run(debug=debug, host=host, port=port)

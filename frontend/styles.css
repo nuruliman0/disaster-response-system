@@ -40,6 +40,77 @@ body {
   margin-bottom: 24px;
 }
 
+.dashboard-topbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.dashboard-topbar h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 0.95;
+}
+
+.session-card {
+  min-width: 260px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow);
+}
+
+.session-card span,
+.session-card strong {
+  display: block;
+}
+
+.session-card strong {
+  margin: 4px 0 12px;
+  color: var(--accent-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+}
+
+.login-body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.login-shell {
+  width: min(430px, 100%);
+}
+
+.login-panel {
+  padding: 28px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow);
+}
+
+.login-brand h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.login-brand p:last-child {
+  margin: 10px 0 22px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.login-form {
+  display: grid;
+  gap: 14px;
+}
+
 .eyebrow {
   margin: 0 0 10px;
   text-transform: uppercase;
@@ -94,6 +165,10 @@ body {
 
 .panel-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.panel-grid > .panel:only-child {
+  grid-column: 1 / -1;
 }
 
 .content-grid {
@@ -250,10 +325,28 @@ button:disabled {
   border: 1px solid rgba(120, 53, 15, 0.08);
 }
 
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  display: none;
+  min-height: 420px;
+  z-index: 1;
+}
+
 #map-image {
   display: none;
   width: 100%;
   height: auto;
+  position: relative;
+  z-index: 2;
 }
 
 .image-placeholder {
@@ -264,6 +357,11 @@ button:disabled {
   padding: 28px;
   text-align: center;
   color: var(--muted);
+  z-index: 3;
+}
+
+.mode-button-active {
+  box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.25) inset;
 }
 
 .zone-list {
@@ -327,6 +425,7 @@ button:disabled {
 
 @media (max-width: 920px) {
   .hero,
+  .dashboard-topbar,
   .panel-grid,
   .content-grid,
   .summary-grid {
@@ -337,7 +436,21 @@ button:disabled {
     align-items: start;
   }
 
+  .dashboard-topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .session-card {
+    min-width: 0;
+  }
+
   .zone-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .map-toolbar {
     flex-direction: column;
     align-items: stretch;
   }
