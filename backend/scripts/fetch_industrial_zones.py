@@ -2,8 +2,8 @@ from pathlib import Path
 import re
 import geopandas as gpd
 import osmnx as ox
+from .malaysia_places import DEFAULT_PLACE
 
-DEFAULT_PLACE = "Melaka, Malaysia"
 TAGS = {"landuse": "industrial"}
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 

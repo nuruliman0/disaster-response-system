@@ -1,6 +1,8 @@
 const state = {
   token: localStorage.getItem("industrialZonesToken") || "",
   imageUrl: null,
+  zoneNames: [],
+  catalog: null,
 };
 
 const elements = {
@@ -9,16 +11,18 @@ const elements = {
   username: document.getElementById("username"),
   password: document.getElementById("password"),
   clearToken: document.getElementById("clear-token"),
-  placeInput: document.getElementById("place-input"),
-  placeOptions: document.getElementById("place-options"),
+  placeSelect: document.getElementById("place-select"),
   loadButton: document.getElementById("load-data"),
   refreshButton: document.getElementById("refresh-data"),
   activityStatus: document.getElementById("activity-status"),
   summaryPlace: document.getElementById("summary-place"),
   summaryCount: document.getElementById("summary-count"),
   summaryStatus: document.getElementById("summary-status"),
+  summaryReady: document.getElementById("summary-ready"),
   mapImage: document.getElementById("map-image"),
   imagePlaceholder: document.getElementById("image-placeholder"),
+  zoneSearch: document.getElementById("zone-search"),
+  zoneCount: document.getElementById("zone-count"),
   zoneList: document.getElementById("zone-list"),
 };
 
@@ -38,7 +42,7 @@ function setLoading(isLoading) {
 }
 
 function getPlace() {
-  return elements.placeInput.value.trim() || "Melaka, Malaysia";
+  return elements.placeSelect.value || "Melaka, Malaysia";
 }
 
 function buildHeaders(includeJson = false) {
@@ -65,7 +69,7 @@ async function apiFetch(url, options = {}) {
     let errorMessage = `Request failed with status ${response.status}`;
     try {
       const errorData = await response.json();
-      errorMessage = errorData.error || errorData.message || errorMessage;
+      errorMessage = errorData.details || errorData.error || errorData.message || errorMessage;
     } catch (error) {
       // Keep the fallback message when the response is not JSON.
     }
@@ -99,6 +103,7 @@ async function login(event) {
     setAuthStatus();
     setActivity(`Logged in as ${data.user.username}.`);
     await populatePlaces();
+    await loadCatalog();
   } catch (error) {
     setActivity(error.message);
   }
@@ -119,34 +124,74 @@ async function populatePlaces() {
   try {
     const response = await apiFetch("/api/industrial-zones/places");
     const data = await response.json();
-    elements.placeOptions.innerHTML = "";
+    const currentValue = elements.placeSelect.value;
+    elements.placeSelect.innerHTML = "";
 
-    data.places.forEach((place) => {
-      const option = document.createElement("option");
-      option.value = place;
-      elements.placeOptions.appendChild(option);
+    data.groups.forEach((group) => {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.label;
+
+      group.places.forEach((place) => {
+        const option = document.createElement("option");
+        option.value = place;
+        option.textContent = place;
+        optgroup.appendChild(option);
+      });
+
+      elements.placeSelect.appendChild(optgroup);
     });
 
-    if (!elements.placeInput.value.trim()) {
-      elements.placeInput.value = data.default_place;
+    if (currentValue && data.places.includes(currentValue)) {
+      elements.placeSelect.value = currentValue;
+    } else {
+      elements.placeSelect.value = data.default_place;
     }
   } catch (error) {
     setActivity(`Could not load place suggestions: ${error.message}`);
   }
 }
 
-function renderNamedZones(geojson) {
-  const names = (geojson.features || [])
+async function loadCatalog() {
+  if (!state.token) {
+    return;
+  }
+
+  try {
+    const response = await apiFetch("/api/industrial-zones/catalog");
+    state.catalog = await response.json();
+    elements.summaryReady.textContent = `${state.catalog.ready_count} / ${state.catalog.total_count}`;
+  } catch (error) {
+    elements.summaryReady.textContent = "-";
+    setActivity(`Could not load GIS coverage summary: ${error.message}`);
+  }
+}
+
+function extractZoneNames(geojson) {
+  return [...new Set((geojson.features || [])
     .map((feature) => feature.properties?.name)
     .filter(Boolean)
-    .slice(0, 10);
+    .map((name) => name.trim())
+    .filter(Boolean))]
+    .sort((left, right) => left.localeCompare(right));
+}
+
+function renderNamedZones() {
+  const query = elements.zoneSearch.value.trim().toLowerCase();
+  const names = query
+    ? state.zoneNames.filter((name) => name.toLowerCase().includes(query))
+    : state.zoneNames;
 
   elements.zoneList.innerHTML = "";
+  elements.zoneCount.textContent = query
+    ? `${names.length} / ${state.zoneNames.length}`
+    : String(state.zoneNames.length);
 
   if (names.length === 0) {
     const item = document.createElement("li");
     item.className = "empty";
-    item.textContent = "No named industrial zones were found in this dataset.";
+    item.textContent = state.zoneNames.length === 0
+      ? "No named industrial zones were found in this dataset."
+      : "No industrial zone names matched your search.";
     elements.zoneList.appendChild(item);
     return;
   }
@@ -189,11 +234,22 @@ async function loadDataset({ refresh }) {
   elements.summaryStatus.textContent = refresh ? "Refreshing" : "Loading";
 
   try {
+    elements.zoneSearch.value = "";
+
     if (refresh) {
-      await apiFetch(`/api/industrial-zones/refresh?place=${encodeURIComponent(place)}`, {
+      const refreshResponse = await apiFetch(`/api/industrial-zones/refresh?place=${encodeURIComponent(place)}`, {
         method: "POST",
         body: JSON.stringify({ place }),
       });
+      const refreshData = await refreshResponse.json();
+      if (typeof refreshData.catalog_ready_count === "number") {
+        elements.summaryReady.textContent = `${refreshData.catalog_ready_count} / ${refreshData.catalog_total_count}`;
+      }
+      if (refreshData.plot_warning) {
+        setActivity(
+          `Industrial zones loaded for ${place}, but the plot had an issue: ${refreshData.plot_warning}`
+        );
+      }
     }
 
     const dataResponse = await apiFetch(`/api/industrial-zones?place=${encodeURIComponent(place)}`);
@@ -201,12 +257,17 @@ async function loadDataset({ refresh }) {
 
     elements.summaryCount.textContent = String(data.feature_count);
     elements.summaryStatus.textContent = "Ready";
-    renderNamedZones(data.geojson);
+    state.zoneNames = extractZoneNames(data.geojson);
+    renderNamedZones();
     await loadPlot(place);
-    setActivity(`Loaded ${data.feature_count} industrial features for ${place}.`);
+    setActivity(
+      `Loaded ${data.feature_count} industrial features and ${state.zoneNames.length} named zones for ${place}.`
+    );
   } catch (error) {
     elements.summaryStatus.textContent = "Error";
     elements.summaryCount.textContent = "-";
+    state.zoneNames = [];
+    elements.zoneCount.textContent = "0";
     elements.zoneList.innerHTML = '<li class="empty">No data loaded yet.</li>';
     elements.mapImage.style.display = "none";
     elements.imagePlaceholder.style.display = "grid";
@@ -221,7 +282,14 @@ elements.loginForm.addEventListener("submit", login);
 elements.clearToken.addEventListener("click", clearToken);
 elements.loadButton.addEventListener("click", () => loadDataset({ refresh: false }));
 elements.refreshButton.addEventListener("click", () => loadDataset({ refresh: true }));
+elements.zoneSearch.addEventListener("input", renderNamedZones);
 
 setAuthStatus();
-populatePlaces();
+elements.summaryReady.textContent = "-";
+elements.zoneCount.textContent = "0";
 elements.zoneList.innerHTML = '<li class="empty">No data loaded yet.</li>';
+
+if (state.token) {
+  populatePlaces();
+  loadCatalog();
+}

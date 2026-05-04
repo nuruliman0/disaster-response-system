@@ -9,16 +9,9 @@ from ..scripts.fetch_industrial_zones import (
     load_industrial_zones,
     slugify_place,
 )
+from ..scripts.gis_catalog import build_catalog, write_catalog
+from ..scripts.malaysia_places import ALL_AVAILABLE_PLACES, PLACE_GROUPS
 from ..scripts.plot_industrial_zones import build_plot_path, plot_industrial_zones
-
-RECOMMENDED_PLACES = [
-    "Melaka, Malaysia",
-    "Johor, Malaysia",
-    "Selangor, Malaysia",
-    "Pulau Pinang, Malaysia",
-    "Kuala Lumpur, Malaysia",
-    "Malaysia",
-]
 
 
 def register_geodata_routes(app):
@@ -28,8 +21,14 @@ def register_geodata_routes(app):
     def get_recommended_places():
         return jsonify({
             'default_place': DEFAULT_PLACE,
-            'places': RECOMMENDED_PLACES
+            'places': ALL_AVAILABLE_PLACES,
+            'groups': PLACE_GROUPS,
         })
+
+    @app.route('/api/industrial-zones/catalog', methods=['GET'])
+    @login_required
+    def get_catalog():
+        return jsonify(build_catalog())
 
     @app.route('/api/industrial-zones', methods=['GET'])
     @login_required
@@ -51,6 +50,11 @@ def register_geodata_routes(app):
             'place': place,
             'place_key': slugify_place(place),
             'feature_count': len(gdf),
+            'named_zone_count': len({
+                str(name).strip()
+                for name in gdf["name"].dropna().tolist()
+                if str(name).strip()
+            }) if "name" in gdf.columns else 0,
             'source_file': str(output_path),
             'plot_file': str(build_plot_path(place)),
             'geojson': geojson
@@ -79,12 +83,20 @@ def register_geodata_routes(app):
 
         try:
             output_path, feature_count = fetch_industrial_zones(place=place)
-            plot_path, _ = plot_industrial_zones(place=place)
         except Exception as exc:
             return jsonify({
                 'error': 'Failed to fetch industrial zones',
                 'details': str(exc)
             }), 500
+
+        plot_path = build_plot_path(place)
+        plot_warning = None
+        try:
+            plot_path, _ = plot_industrial_zones(place=place)
+        except Exception as exc:
+            plot_warning = str(exc)
+
+        _, catalog = write_catalog()
 
         return jsonify({
             'message': 'Industrial zones updated',
@@ -92,5 +104,8 @@ def register_geodata_routes(app):
             'place_key': slugify_place(place),
             'feature_count': feature_count,
             'source_file': str(output_path),
-            'plot_file': str(plot_path)
+            'plot_file': str(plot_path),
+            'plot_warning': plot_warning,
+            'catalog_ready_count': catalog['ready_count'],
+            'catalog_total_count': catalog['total_count'],
         })
