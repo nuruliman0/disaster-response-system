@@ -115,6 +115,68 @@
         <ul id="zone-list" class="zone-list"></ul>
       </section>
     </section>
+
+    <section class="panel-grid" style="margin-top: 18px;">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Shelter Coordination (Live)</h2>
+          <p>Real-time status of operational shelters and capacity.</p>
+        </div>
+        <div class="summary-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <article class="summary-card">
+            <span class="summary-label">Total Shelters</span>
+            <strong id="shelter-total">-</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Availability</span>
+            <strong id="shelter-availability">-</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Current Occupancy</span>
+            <strong id="shelter-occupancy">-</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Resources Tracked</span>
+            <strong id="shelter-resources">-</strong>
+          </article>
+        </div>
+        <div class="button-row" style="margin-top: 18px;">
+          <button type="button" id="refresh-shelters">Refresh Shelter Status</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>ML Risk Prediction (Demo)</h2>
+          <p>Run prediction model for recent incidents using GIS variables.</p>
+        </div>
+        <div class="stack">
+          <label>
+            <span>Target Incident</span>
+            <select id="incident-select">
+              <option value="">Loading incidents...</option>
+            </select>
+          </label>
+          <div class="button-row">
+            <button type="button" id="run-prediction" class="accent-button">Run Prediction Model</button>
+          </div>
+        </div>
+        <div class="status-box" id="prediction-results" style="display: none; margin-top: 16px;">
+          <strong>Prediction Results</strong>
+          <p id="prediction-model" style="font-size: 0.8rem; margin-bottom: 8px; color: var(--accent);"></p>
+          <div class="summary-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px;">
+            <article class="summary-card">
+              <span class="summary-label">Predicted Victims</span>
+              <strong id="pred-victims">-</strong>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Confidence</span>
+              <strong id="pred-confidence">-</strong>
+            </article>
+          </div>
+        </div>
+      </section>
+    </section>
   </main>
 
   <script

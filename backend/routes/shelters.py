@@ -12,6 +12,36 @@ def register_shelter_routes(app):
         shelters = Shelter.query.all()
         return jsonify([s.to_dict() for s in shelters])
     
+    @app.route('/api/shelters/summary', methods=['GET'])
+    @login_required
+    def get_shelters_summary():
+        from ..models.resource import Resource
+        shelters = Shelter.query.all()
+        total_capacity = sum(s.capacity for s in shelters)
+        total_occupancy = sum(s.current_occupancy for s in shelters)
+        
+        critical_shelters = []
+        available_shelters = []
+        
+        for s in shelters:
+            occupancy_rate = (s.current_occupancy / s.capacity) if s.capacity > 0 else 1.0
+            if occupancy_rate >= 0.9:
+                critical_shelters.append(s.to_dict())
+            else:
+                available_shelters.append(s.to_dict())
+                
+        total_resources = Resource.query.count()
+
+        return jsonify({
+            'total_shelters': len(shelters),
+            'total_capacity': total_capacity,
+            'total_occupancy': total_occupancy,
+            'availability_percentage': round((1 - (total_occupancy / total_capacity)) * 100, 1) if total_capacity > 0 else 0,
+            'total_resources_tracked': total_resources,
+            'critical_shelters': critical_shelters,
+            'available_shelters': available_shelters
+        })
+    
     @app.route('/api/shelters/<int:shelter_id>', methods=['GET'])
     @login_required
     def get_shelter(shelter_id):

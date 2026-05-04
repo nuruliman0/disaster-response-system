@@ -43,6 +43,20 @@ const elements = {
   zoneSearch: document.getElementById("zone-search"),
   zoneCount: document.getElementById("zone-count"),
   zoneList: document.getElementById("zone-list"),
+  
+  // New UI Elements
+  shelterTotal: document.getElementById("shelter-total"),
+  shelterAvailability: document.getElementById("shelter-availability"),
+  shelterOccupancy: document.getElementById("shelter-occupancy"),
+  shelterResources: document.getElementById("shelter-resources"),
+  refreshSheltersBtn: document.getElementById("refresh-shelters"),
+  
+  incidentSelect: document.getElementById("incident-select"),
+  runPredictionBtn: document.getElementById("run-prediction"),
+  predictionResults: document.getElementById("prediction-results"),
+  predictionModel: document.getElementById("prediction-model"),
+  predVictims: document.getElementById("pred-victims"),
+  predConfidence: document.getElementById("pred-confidence"),
 };
 
 const mapStyles = {
@@ -481,6 +495,81 @@ elements.loadButton.addEventListener("click", () => loadDataset({ refresh: false
 elements.refreshButton.addEventListener("click", () => loadDataset({ refresh: true }));
 elements.zoneSearch.addEventListener("input", renderNamedZones);
 
+// New Feature Listeners
+elements.refreshSheltersBtn.addEventListener("click", loadShelterSummary);
+elements.runPredictionBtn.addEventListener("click", runPrediction);
+
+async function loadShelterSummary() {
+  if (!state.token) return;
+  try {
+    elements.refreshSheltersBtn.disabled = true;
+    elements.refreshSheltersBtn.textContent = "Refreshing...";
+    const res = await apiFetch("/api/shelters/summary");
+    const data = await res.json();
+    
+    elements.shelterTotal.textContent = data.total_shelters;
+    elements.shelterAvailability.textContent = data.availability_percentage + "%";
+    elements.shelterOccupancy.textContent = data.total_occupancy + " / " + data.total_capacity;
+    elements.shelterResources.textContent = data.total_resources_tracked;
+  } catch (err) {
+    console.error("Failed to load shelter summary:", err);
+  } finally {
+    elements.refreshSheltersBtn.disabled = false;
+    elements.refreshSheltersBtn.textContent = "Refresh Shelter Status";
+  }
+}
+
+async function loadIncidentsForPrediction() {
+  if (!state.token) return;
+  try {
+    const res = await apiFetch("/api/incidents");
+    const incidents = await res.json();
+    
+    elements.incidentSelect.innerHTML = "";
+    if (incidents.length === 0) {
+      elements.incidentSelect.innerHTML = '<option value="">No incidents found</option>';
+      return;
+    }
+    
+    incidents.slice(0, 10).forEach(inc => {
+      const opt = document.createElement("option");
+      opt.value = inc.id;
+      opt.textContent = `[ID: ${inc.id}] ${inc.incident_type.replace('_', ' ').toUpperCase()} at ${inc.location_name || 'Unknown'}`;
+      elements.incidentSelect.appendChild(opt);
+    });
+  } catch (err) {
+    console.error("Failed to load incidents:", err);
+  }
+}
+
+async function runPrediction() {
+  const incidentId = elements.incidentSelect.value;
+  if (!incidentId || !state.token) return;
+  
+  try {
+    elements.runPredictionBtn.disabled = true;
+    elements.runPredictionBtn.textContent = "Running ML Model...";
+    elements.predictionResults.style.display = "none";
+    
+    // Slight delay to simulate ML processing time for demo
+    await new Promise(r => setTimeout(r, 800));
+    
+    const res = await apiFetch(`/api/predictions/predict/${incidentId}`, { method: "POST" });
+    const data = await res.json();
+    
+    elements.predictionResults.style.display = "block";
+    elements.predictionModel.textContent = `Model: ${data.prediction.model_type} | Occupancy Risk: ${data.prediction.predicted_occupancy_level}`;
+    elements.predVictims.textContent = data.prediction.predicted_victim_count;
+    elements.predConfidence.textContent = (data.prediction.confidence_score * 100).toFixed(1) + "%";
+    
+  } catch (err) {
+    alert("Prediction failed: " + err.message);
+  } finally {
+    elements.runPredictionBtn.disabled = false;
+    elements.runPredictionBtn.textContent = "Run Prediction Model";
+  }
+}
+
 elements.modeInteractive.addEventListener("click", () => setMapMode("interactive"));
 elements.modeImage.addEventListener("click", () => setMapMode("image"));
 elements.zoomIn.addEventListener("click", () => {
@@ -506,4 +595,6 @@ requireSession().then((authenticated) => {
   }
   populatePlaces();
   loadCatalog();
+  loadShelterSummary();
+  loadIncidentsForPrediction();
 });

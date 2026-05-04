@@ -16,6 +16,7 @@ from .routes.resources import register_resource_routes
 from .routes.incidents import register_incident_routes
 from .routes.alerts import register_alert_routes
 from .routes.geodata import register_geodata_routes
+from .routes.predictions import register_prediction_routes
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -30,6 +31,7 @@ register_resource_routes(app)
 register_incident_routes(app)
 register_alert_routes(app)
 register_geodata_routes(app)
+register_prediction_routes(app)
 
 @app.route('/')
 def home():
@@ -134,6 +136,8 @@ if __name__ == '__main__':
     print("   GET  /api/industrial-zones")
     print("   GET  /api/industrial-zones/plot")
     print("   POST /api/industrial-zones/refresh")
+    print("   GET  /api/predictions")
+    print("   POST /api/predictions/predict/<incident_id>")
     print("   GET  /login")
     print("   GET  /register")
     print("   GET  /dashboard")
