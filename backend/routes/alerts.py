@@ -106,7 +106,7 @@ def send_telegram_for_alert(alert):
             "failed_count": 0,
             "recipient_count": len(chat_ids),
             "message": message,
-            "note": "Telegram sending is selected, but TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are required.",
+            "note": "Telegram sending is selected, but TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_IDS are required.",
             "results": [],
         }
 

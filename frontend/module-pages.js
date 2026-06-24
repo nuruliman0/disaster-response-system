@@ -511,7 +511,7 @@ async function loadAlerts() {
     $("active-alert-count").textContent = formatNumber(alerts.filter((alert) => alert.status === "active").length);
 
     if (!alerts.length) {
-      renderEmpty(list, "No alerts have been created yet.");
+      renderEmpty(list, "No alerts have been created yet. Submit an incident to generate an alert.");
       return;
     }
 
