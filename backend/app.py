@@ -1,7 +1,7 @@
 # app.py
 import os
 from pathlib import Path
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, redirect, send_from_directory, url_for
 from flask_cors import CORS
 from .config import Config
 from .models.user import db, User
@@ -46,12 +46,7 @@ app.register_blueprint(population_bp)
 
 @app.route('/')
 def home():
-    return jsonify({
-        'message': 'Industrial Disaster Risk Prediction API',
-        'version': '1.0',
-        'status': 'running',
-        'geospatial_support': True
-    })
+    return redirect(url_for('login_page'))
 
 @app.route('/api/health')
 def health():
