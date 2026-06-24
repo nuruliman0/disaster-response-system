@@ -1,0 +1,183 @@
+{
+  "generated_at": "2026-06-22T20:24:41.158436+00:00",
+  "ready_count": 16,
+  "total_count": 16,
+  "entries": [
+    {
+      "place": "Johor, Malaysia",
+      "place_key": "johor_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 489,
+      "named_zone_count": 195,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_johor_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_johor_malaysia.png",
+      "last_updated": "2026-06-22T20:24:32.951584+00:00"
+    },
+    {
+      "place": "Kedah, Malaysia",
+      "place_key": "kedah_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 155,
+      "named_zone_count": 73,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_kedah_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_kedah_malaysia.png",
+      "last_updated": "2026-05-04T11:45:09.645637+00:00"
+    },
+    {
+      "place": "Kelantan, Malaysia",
+      "place_key": "kelantan_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 65,
+      "named_zone_count": 26,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_kelantan_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_kelantan_malaysia.png",
+      "last_updated": "2026-05-16T09:01:46.971760+00:00"
+    },
+    {
+      "place": "Melaka, Malaysia",
+      "place_key": "melaka_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 149,
+      "named_zone_count": 40,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map.png",
+      "last_updated": "2026-05-04T16:26:44.980495+00:00"
+    },
+    {
+      "place": "Negeri Sembilan, Malaysia",
+      "place_key": "negeri_sembilan_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 144,
+      "named_zone_count": 47,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_negeri_sembilan_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_negeri_sembilan_malaysia.png",
+      "last_updated": "2026-05-04T11:47:40.081296+00:00"
+    },
+    {
+      "place": "Pahang, Malaysia",
+      "place_key": "pahang_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 190,
+      "named_zone_count": 63,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_pahang_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_pahang_malaysia.png",
+      "last_updated": "2026-05-04T11:49:38.070151+00:00"
+    },
+    {
+      "place": "Perak, Malaysia",
+      "place_key": "perak_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 219,
+      "named_zone_count": 132,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_perak_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_perak_malaysia.png",
+      "last_updated": "2026-05-04T11:51:00.881822+00:00"
+    },
+    {
+      "place": "Perlis, Malaysia",
+      "place_key": "perlis_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 39,
+      "named_zone_count": 11,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_perlis_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_perlis_malaysia.png",
+      "last_updated": "2026-05-04T11:51:07.303832+00:00"
+    },
+    {
+      "place": "Pulau Pinang, Malaysia",
+      "place_key": "pulau_pinang_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 294,
+      "named_zone_count": 134,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_pulau_pinang_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_pulau_pinang_malaysia.png",
+      "last_updated": "2026-05-04T11:51:12.726899+00:00"
+    },
+    {
+      "place": "Sabah, Malaysia",
+      "place_key": "sabah_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 290,
+      "named_zone_count": 136,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_sabah_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_sabah_malaysia.png",
+      "last_updated": "2026-05-04T11:57:03.002198+00:00"
+    },
+    {
+      "place": "Sarawak, Malaysia",
+      "place_key": "sarawak_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 431,
+      "named_zone_count": 156,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_sarawak_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_sarawak_malaysia.png",
+      "last_updated": "2026-05-04T14:25:48.257196+00:00"
+    },
+    {
+      "place": "Selangor, Malaysia",
+      "place_key": "selangor_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 1299,
+      "named_zone_count": 495,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_selangor_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_selangor_malaysia.png",
+      "last_updated": "2026-05-04T12:09:08.138320+00:00"
+    },
+    {
+      "place": "Terengganu, Malaysia",
+      "place_key": "terengganu_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 180,
+      "named_zone_count": 133,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_terengganu_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_terengganu_malaysia.png",
+      "last_updated": "2026-05-04T12:09:08.879469+00:00"
+    },
+    {
+      "place": "Kuala Lumpur, Malaysia",
+      "place_key": "kuala_lumpur_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 141,
+      "named_zone_count": 63,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_kuala_lumpur_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_kuala_lumpur_malaysia.png",
+      "last_updated": "2026-06-09T04:45:35.410886+00:00"
+    },
+    {
+      "place": "Labuan, Malaysia",
+      "place_key": "labuan_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 88,
+      "named_zone_count": 86,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_labuan_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_labuan_malaysia.png",
+      "last_updated": "2026-05-04T12:09:14.938386+00:00"
+    },
+    {
+      "place": "Putrajaya, Malaysia",
+      "place_key": "putrajaya_malaysia",
+      "data_exists": true,
+      "plot_exists": true,
+      "feature_count": 6,
+      "named_zone_count": 5,
+      "source_file": "/Users/mac/Desktop/disaster-response-system/backend/data/industrial_zones_putrajaya_malaysia.geojson",
+      "plot_file": "/Users/mac/Desktop/disaster-response-system/backend/data/plots/industrial_zones_map_putrajaya_malaysia.png",
+      "last_updated": "2026-05-04T12:09:15.357671+00:00"
+    }
+  ]
+}
