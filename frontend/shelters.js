@@ -326,17 +326,6 @@ async function loadShelters(page = 1) {
 
     setStatus(`${data.total.toLocaleString()} shelters loaded.`);
 
-    // Populate resource shelter dropdown (first page only, all results would be too many)
-    const rsSel = document.getElementById("rs-shelter");
-    if (page === 1) {
-      rsSel.innerHTML = '<option value="">Select shelter...</option>';
-      data.shelters.filter((s) => s.record_scope === "registered").forEach((s) => {
-        const opt = document.createElement("option");
-        opt.value       = s.id;
-        opt.textContent = `${s.name} (${s.state || "?"})`;
-        rsSel.appendChild(opt);
-      });
-    }
   } catch (e) {
     setStatus(`Error: ${e.message}`);
   }
@@ -459,6 +448,7 @@ async function initAddForm() {
       setStatus("Shelter registered successfully.");
       loadShelters(1);
       loadSummary();
+      await refreshResourceShelterFilters({ preserveState: true, preserveDistrict: true });
     } catch (err) {
       setStatus(`Error: ${err.message}`);
     } finally {
@@ -475,13 +465,126 @@ async function deleteShelter(id) {
     setStatus("Shelter deleted.");
     loadShelters(state.currentPage);
     loadSummary();
+    await refreshResourceShelterFilters({ preserveState: true, preserveDistrict: true });
   } catch (e) {
     setStatus(`Error: ${e.message}`);
   }
 }
 
 // --- Resource Deploy ---
+function buildResourceShelterParams({ includeDistrict = true } = {}) {
+  const params = new URLSearchParams();
+  const stateValue = document.getElementById("rs-state")?.value || "";
+  const districtValue = document.getElementById("rs-district")?.value || "";
+  const searchValue = document.getElementById("rs-search")?.value.trim() || "";
+  if (stateValue) params.set("state", stateValue);
+  if (includeDistrict && districtValue) params.set("district", districtValue);
+  if (searchValue) params.set("search", searchValue);
+  return params;
+}
+
+async function loadResourceStateOptions(preserveSelection = false) {
+  const select = document.getElementById("rs-state");
+  const previous = preserveSelection ? select.value : "";
+  select.innerHTML = '<option value="">All States</option>';
+
+  const search = document.getElementById("rs-search")?.value.trim() || "";
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+
+  try {
+    const response = await apiFetch(`/api/resources/shelters/states?${params}`);
+    const states = await response.json();
+    states.forEach(({ state: stateName, count }) => {
+      const option = document.createElement("option");
+      option.value = stateName;
+      option.textContent = `${stateName} (${count.toLocaleString()})`;
+      select.appendChild(option);
+    });
+    if (previous && [...select.options].some((option) => option.value === previous)) {
+      select.value = previous;
+    }
+  } catch (error) {
+    document.getElementById("resource-status").textContent = `Could not load resource states: ${error.message}`;
+  }
+}
+
+async function loadResourceDistrictOptions(preserveSelection = false) {
+  const select = document.getElementById("rs-district");
+  const previous = preserveSelection ? select.value : "";
+  const stateValue = document.getElementById("rs-state").value;
+  select.innerHTML = '<option value="">All Districts</option>';
+  select.disabled = !stateValue;
+  if (!stateValue) return;
+
+  try {
+    const params = buildResourceShelterParams({ includeDistrict: false });
+    const response = await apiFetch(`/api/resources/shelters/districts?${params}`);
+    const districts = await response.json();
+    districts.forEach(({ district, count }) => {
+      const option = document.createElement("option");
+      option.value = district;
+      option.textContent = `${district} (${count.toLocaleString()})`;
+      select.appendChild(option);
+    });
+    if (previous && [...select.options].some((option) => option.value === previous)) {
+      select.value = previous;
+    }
+  } catch (error) {
+    document.getElementById("resource-status").textContent = `Could not load resource districts: ${error.message}`;
+  }
+}
+
+async function loadResourceShelterOptions() {
+  const select = document.getElementById("rs-shelter");
+  const status = document.getElementById("resource-status");
+  select.innerHTML = '<option value="">Loading shelters...</option>';
+
+  try {
+    const params = buildResourceShelterParams();
+    params.set("limit", "500");
+    const response = await apiFetch(`/api/resources/shelters?${params}`);
+    const shelters = await response.json();
+    select.innerHTML = '<option value="">Select shelter...</option>';
+
+    if (!shelters.length) {
+      select.innerHTML = '<option value="">No registered shelters match these filters</option>';
+      status.textContent = "No registered shelters match the selected filters.";
+      return;
+    }
+
+    shelters.forEach((shelter) => {
+      const option = document.createElement("option");
+      option.value = shelter.id;
+      option.textContent = `${shelter.name} - ${shelter.district || "Not specified"}, ${shelter.state || "Not specified"} (${formatLabel(shelter.shelter_type)})`;
+      select.appendChild(option);
+    });
+    status.textContent = `${shelters.length.toLocaleString()} registered shelter option(s) loaded for resource deployment.`;
+  } catch (error) {
+    select.innerHTML = '<option value="">Could not load shelters</option>';
+    status.textContent = `Could not load deployable shelters: ${error.message}`;
+  }
+}
+
+async function refreshResourceShelterFilters({ preserveState = true, preserveDistrict = true } = {}) {
+  await loadResourceStateOptions(preserveState);
+  await loadResourceDistrictOptions(preserveDistrict);
+  await loadResourceShelterOptions();
+}
+
 async function initResourceForm() {
+  document.getElementById("rs-state").addEventListener("change", async () => {
+    document.getElementById("rs-district").value = "";
+    await loadResourceDistrictOptions(false);
+    await loadResourceShelterOptions();
+  });
+
+  document.getElementById("rs-district").addEventListener("change", loadResourceShelterOptions);
+
+  document.getElementById("rs-search").addEventListener("input", async () => {
+    await refreshResourceShelterFilters({ preserveState: true, preserveDistrict: true });
+  });
+
   document.getElementById("add-resource-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const shId = document.getElementById("rs-shelter").value;
@@ -496,7 +599,7 @@ async function initResourceForm() {
         body: JSON.stringify({ shelter_id: parseInt(shId, 10), resource_type: type, quantity: qty }),
       });
       el.textContent = `${qty} x ${type.replace(/_/g, " ")} deployed.`;
-      e.target.reset();
+      document.getElementById("rs-qty").value = "";
     } catch (err) {
       el.textContent = `Error: ${err.message}`;
     }
@@ -512,5 +615,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   initResourceForm();
   await loadFilterOptions();
   await loadSummary();
+  await refreshResourceShelterFilters({ preserveState: false, preserveDistrict: false });
   await loadShelters(1);
 });

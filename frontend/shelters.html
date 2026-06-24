@@ -300,6 +300,24 @@
         <p>Assign medical kits, vehicles, or personnel to a specific shelter.</p>
       </div>
       <form id="add-resource-form" class="stack">
+        <div class="form-2col">
+          <label>
+            <span>State</span>
+            <select id="rs-state">
+              <option value="">All States</option>
+            </select>
+          </label>
+          <label>
+            <span>District</span>
+            <select id="rs-district" disabled>
+              <option value="">All Districts</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>Search Shelter</span>
+          <input type="search" id="rs-search" placeholder="Search by shelter name, address, state or district">
+        </label>
         <label>
           <span>Select Shelter</span>
           <select id="rs-shelter" required>
