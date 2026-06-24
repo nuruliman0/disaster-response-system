@@ -10,26 +10,7 @@ function setStatus(message) {
   statusText.textContent = message;
 }
 
-async function redirectIfAlreadyLoggedIn() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (!token) {
-    return;
-  }
-
-  let response;
-  try {
-    response = await fetch("/api/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  } catch (error) {
-    return;
-  }
-
-  if (response.ok) {
-    window.location.href = "/dashboard";
-    return;
-  }
-
+function clearExistingSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 }
@@ -61,4 +42,4 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-redirectIfAlreadyLoggedIn();
+clearExistingSession();
