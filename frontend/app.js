@@ -11,6 +11,11 @@ const state = {
   mapMode: typeof window.L !== "undefined" ? "interactive" : "image",
   map: null,
   geoJsonLayer: null,
+  heatLayer: null,
+  incidentRiskLayer: null,
+  activePredictionCircle: null,
+  incidents: [],
+  heatmapEnabled: true,
   selectedFeatureLayer: null,
   fullBounds: null,
   currentGeojson: null,
@@ -40,6 +45,7 @@ const elements = {
   zoomIn: document.getElementById("zoom-in"),
   zoomOut: document.getElementById("zoom-out"),
   resetView: document.getElementById("reset-view"),
+  toggleHeatmap: document.getElementById("toggle-heatmap"),
   zoneSearch: document.getElementById("zone-search"),
   zoneCount: document.getElementById("zone-count"),
   zoneList: document.getElementById("zone-list"),
@@ -57,22 +63,53 @@ const elements = {
   predictionModel: document.getElementById("prediction-model"),
   predVictims: document.getElementById("pred-victims"),
   predConfidence: document.getElementById("pred-confidence"),
+  predRadius: document.getElementById("pred-radius"),
+  predPopulation: document.getElementById("pred-population"),
+  predictionCalculation: document.getElementById("prediction-calculation"),
+  predictionRecommendations: document.getElementById("prediction-recommendations"),
 };
 
 const mapStyles = {
   default: {
-    color: "#92400e",
+    color: "#0f766e",
     weight: 1,
-    fillColor: "#d97706",
-    fillOpacity: 0.55,
+    fillColor: "#14b8a6",
+    fillOpacity: 0.42,
   },
   selected: {
-    color: "#7c2d12",
+    color: "#115e59",
     weight: 3,
-    fillColor: "#f97316",
-    fillOpacity: 0.82,
+    fillColor: "#0f766e",
+    fillOpacity: 0.72,
   },
 };
+
+const riskStyles = {
+  Low: {
+    color: "#15803d",
+    fillColor: "#22c55e",
+  },
+  Medium: {
+    color: "#a16207",
+    fillColor: "#facc15",
+  },
+  High: {
+    color: "#b91c1c",
+    fillColor: "#ef4444",
+  },
+};
+
+function getRiskStyle(feature) {
+  const level = feature?.properties?.risk_level || "Low";
+  const colors = riskStyles[level] || riskStyles.Low;
+
+  return {
+    color: colors.color,
+    weight: 1,
+    fillColor: colors.fillColor,
+    fillOpacity: 0.62,
+  };
+}
 
 function setSession(user) {
   if (!user) {
@@ -90,6 +127,7 @@ function setSession(user) {
     setActivity("Responder view. GIS maps are read-only.");
   } else {
     elements.refreshButton.style.display = "inline-block";
+    setActivity("Admin view. You can load saved GIS data or refresh from OpenStreetMap.");
   }
 }
 
@@ -245,14 +283,18 @@ function renderInteractiveMap(geojson, place) {
   }
 
   state.geoJsonLayer = window.L.geoJSON(geojson, {
-    style: mapStyles.default,
+    style: getRiskStyle,
     onEachFeature: (feature, layer) => {
-      const name = (feature?.properties?.name || "").trim();
+      const rawName = feature?.properties?.name;
+      const name = typeof rawName === "string" ? rawName.trim() : "";
+      const riskLevel = feature?.properties?.risk_level || "Low";
+      const riskScore = feature?.properties?.risk_score ?? "-";
+      const areaKm2 = feature?.properties?.area_km2 ?? "-";
       if (name && !state.zoneLayerByName[name]) {
         state.zoneLayerByName[name] = layer;
       }
 
-      layer.bindTooltip(name || "Unnamed industrial zone", {
+      layer.bindTooltip(`${name || "Unnamed industrial zone"} | ${riskLevel} risk (${riskScore}%) | ${areaKm2} km2`, {
         sticky: true,
         direction: "top",
         opacity: 0.95,
@@ -280,6 +322,138 @@ function renderInteractiveMap(geojson, place) {
       elements.imagePlaceholder.style.pointerEvents = "auto";
     }, 2400);
   }
+
+  renderRiskOverlays();
+}
+
+function getSeverityWeight(severity) {
+  const key = String(severity || "").toLowerCase();
+  if (key === "critical") return 1;
+  if (key === "high") return 0.85;
+  if (key === "medium") return 0.55;
+  return 0.3;
+}
+
+function getSeverityColor(severity) {
+  const key = String(severity || "").toLowerCase();
+  if (key === "critical" || key === "high") return "#dc2626";
+  if (key === "medium") return "#f59e0b";
+  return "#16a34a";
+}
+
+function getHeatPointsFromZones() {
+  const features = state.currentGeojson?.features || [];
+  return features
+    .map((feature) => {
+      const props = feature.properties || {};
+      const lat = Number(props.centroid_latitude);
+      const lng = Number(props.centroid_longitude);
+      const riskScore = Number(props.risk_score || 0);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      return [lat, lng, Math.max(0.25, Math.min(1, riskScore / 100))];
+    })
+    .filter(Boolean);
+}
+
+function getHeatPointsFromIncidents() {
+  return state.incidents
+    .map((incident) => {
+      const lat = Number(incident.latitude);
+      const lng = Number(incident.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      const victimBoost = Math.min(0.25, Number(incident.victim_count || 0) / 400);
+      return [lat, lng, Math.min(1, getSeverityWeight(incident.severity) + victimBoost)];
+    })
+    .filter(Boolean);
+}
+
+function getHeatColor(intensity) {
+  if (intensity >= 0.78) return "#dc2626";
+  if (intensity >= 0.55) return "#f97316";
+  if (intensity >= 0.35) return "#facc15";
+  return "#22c55e";
+}
+
+function createFallbackHeatLayer(points) {
+  const layer = window.L.layerGroup();
+  points.forEach(([lat, lng, intensity]) => {
+    const color = getHeatColor(intensity);
+    window.L.circleMarker([lat, lng], {
+      radius: 10 + intensity * 18,
+      stroke: false,
+      fillColor: color,
+      fillOpacity: 0.22 + intensity * 0.18,
+    }).addTo(layer);
+  });
+  return layer;
+}
+
+function renderRiskOverlays() {
+  if (!state.map || !state.leafletReady) {
+    return;
+  }
+
+  if (state.heatLayer) {
+    state.map.removeLayer(state.heatLayer);
+    state.heatLayer = null;
+  }
+  if (state.incidentRiskLayer) {
+    state.map.removeLayer(state.incidentRiskLayer);
+    state.incidentRiskLayer = null;
+  }
+
+  const heatPoints = [
+    ...getHeatPointsFromZones(),
+    ...getHeatPointsFromIncidents(),
+  ];
+
+  if (state.heatmapEnabled && heatPoints.length) {
+    if (window.L.heatLayer) {
+      state.heatLayer = window.L.heatLayer(heatPoints, {
+        radius: 34,
+        blur: 26,
+        maxZoom: 13,
+        gradient: {
+          0.25: "#22c55e",
+          0.55: "#facc15",
+          0.78: "#f97316",
+          1.0: "#dc2626",
+        },
+      }).addTo(state.map);
+    } else {
+      state.heatLayer = createFallbackHeatLayer(heatPoints).addTo(state.map);
+    }
+  }
+
+  state.incidentRiskLayer = window.L.layerGroup();
+  state.incidents.forEach((incident) => {
+    const lat = Number(incident.latitude);
+    const lng = Number(incident.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    const color = getSeverityColor(incident.severity);
+    const radius = 600 + getSeverityWeight(incident.severity) * 1800;
+    window.L.circle([lat, lng], {
+      radius,
+      color,
+      fillColor: color,
+      fillOpacity: 0.18,
+      weight: 2,
+    })
+      .bindTooltip(`${incident.incident_type?.replace(/_/g, " ") || "Incident"} | ${incident.severity || "medium"} severity`, {
+        sticky: true,
+      })
+      .addTo(state.incidentRiskLayer);
+  });
+  state.incidentRiskLayer.addTo(state.map);
+}
+
+function toggleHeatmap() {
+  state.heatmapEnabled = !state.heatmapEnabled;
+  elements.toggleHeatmap.textContent = state.heatmapEnabled ? "Heatmap On" : "Heatmap Off";
+  elements.toggleHeatmap.classList.toggle("ghost-button", !state.heatmapEnabled);
+  elements.toggleHeatmap.classList.toggle("accent-button", state.heatmapEnabled);
+  renderRiskOverlays();
 }
 
 function setMapMode(mode) {
@@ -366,26 +540,35 @@ async function loadCatalog() {
 }
 
 function extractZoneNames(geojson) {
-  return [...new Set((geojson.features || [])
-    .map((feature) => feature.properties?.name)
-    .filter(Boolean)
-    .map((name) => name.trim())
-    .filter(Boolean))]
-    .sort((left, right) => left.localeCompare(right));
+  const byName = new Map();
+  (geojson.features || []).forEach((feature) => {
+    const rawName = feature.properties?.name;
+    const name = typeof rawName === "string" ? rawName.trim() : "";
+    if (!name || byName.has(name)) {
+      return;
+    }
+    byName.set(name, {
+      name,
+      riskLevel: feature.properties?.risk_level || "Low",
+      riskScore: feature.properties?.risk_score ?? 0,
+    });
+  });
+
+  return [...byName.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 function renderNamedZones() {
   const query = elements.zoneSearch.value.trim().toLowerCase();
-  const names = query
-    ? state.zoneNames.filter((name) => name.toLowerCase().includes(query))
+  const zones = query
+    ? state.zoneNames.filter((zone) => zone.name.toLowerCase().includes(query))
     : state.zoneNames;
 
   elements.zoneList.innerHTML = "";
   elements.zoneCount.textContent = query
-    ? `${names.length} / ${state.zoneNames.length}`
+    ? `${zones.length} / ${state.zoneNames.length}`
     : String(state.zoneNames.length);
 
-  if (names.length === 0) {
+  if (zones.length === 0) {
     const item = document.createElement("li");
     item.className = "empty";
     item.textContent = state.zoneNames.length === 0
@@ -395,14 +578,20 @@ function renderNamedZones() {
     return;
   }
 
-  names.forEach((name) => {
+  zones.forEach((zone) => {
     const item = document.createElement("li");
-    item.textContent = name;
+    item.className = "zone-item";
+    const nameText = document.createElement("span");
+    nameText.textContent = zone.name;
+    const badge = document.createElement("strong");
+    badge.className = `risk-badge risk-${zone.riskLevel.toLowerCase()}`;
+    badge.textContent = `${zone.riskLevel} ${zone.riskScore}%`;
+    item.append(nameText, badge);
     item.addEventListener("click", () => {
       if (state.mapMode !== "interactive") {
         setMapMode("interactive");
       }
-      const layer = state.zoneLayerByName[name];
+      const layer = state.zoneLayerByName[zone.name];
       if (layer) {
         focusFeatureLayer(layer);
       }
@@ -470,7 +659,9 @@ async function loadDataset({ refresh }) {
     state.zoneNames = extractZoneNames(data.geojson);
     renderNamedZones();
     renderInteractiveMap(data.geojson, place);
+    window.setTimeout(renderRiskOverlays, 100);
     await loadPlot(place);
+    renderRiskOverlays();
     setActivity(
       `Loaded ${data.feature_count} industrial features and ${state.zoneNames.length} named zones for ${place}. Click any area to zoom in/out.`
     );
@@ -524,14 +715,16 @@ async function loadIncidentsForPrediction() {
   try {
     const res = await apiFetch("/api/incidents");
     const incidents = await res.json();
+    state.incidents = Array.isArray(incidents) ? incidents : [];
+    renderRiskOverlays();
     
     elements.incidentSelect.innerHTML = "";
-    if (incidents.length === 0) {
+    if (state.incidents.length === 0) {
       elements.incidentSelect.innerHTML = '<option value="">No incidents found</option>';
       return;
     }
     
-    incidents.slice(0, 10).forEach(inc => {
+    state.incidents.slice(0, 10).forEach(inc => {
       const opt = document.createElement("option");
       opt.value = inc.id;
       opt.textContent = `[ID: ${inc.id}] ${inc.incident_type.replace('_', ' ').toUpperCase()} at ${inc.location_name || 'Unknown'}`;
@@ -550,10 +743,7 @@ async function runPrediction() {
     elements.runPredictionBtn.disabled = true;
     elements.runPredictionBtn.textContent = "Running ML Model...";
     elements.predictionResults.style.display = "none";
-    
-    // Slight delay to simulate ML processing time for demo
-    await new Promise(r => setTimeout(r, 800));
-    
+
     const res = await apiFetch(`/api/predictions/predict/${incidentId}`, { method: "POST" });
     const data = await res.json();
     
@@ -561,6 +751,14 @@ async function runPrediction() {
     elements.predictionModel.textContent = `Model: ${data.prediction.model_type} | Occupancy Risk: ${data.prediction.predicted_occupancy_level}`;
     elements.predVictims.textContent = data.prediction.predicted_victim_count;
     elements.predConfidence.textContent = (data.prediction.confidence_score * 100).toFixed(1) + "%";
+    const calc = data.prediction.calculation || {};
+    elements.predRadius.textContent = calc.radius_km ? `${calc.radius_km} km` : "-";
+    elements.predPopulation.textContent = calc.estimated_population_in_radius?.toLocaleString() || "-";
+    elements.predictionCalculation.textContent = calc.radius_km
+      ? `Formula: population in radius (${calc.estimated_population_in_radius?.toLocaleString()}) x incident impact rate (${calc.incident_impact_rate}) x severity factor (${calc.severity_factor}) = predicted victims. Risk: ${calc.risk_level} (${calc.risk_score}%). Density source: ${calc.population_density_source}.`
+      : "";
+    drawPredictionRadius(incidentId, calc);
+    await loadShelterRecommendations(incidentId);
     
   } catch (err) {
     alert("Prediction failed: " + err.message);
@@ -570,8 +768,64 @@ async function runPrediction() {
   }
 }
 
+function drawPredictionRadius(incidentId, calc) {
+  if (!state.map || !calc.radius_km) return;
+  const incident = state.incidents.find((item) => String(item.id) === String(incidentId));
+  if (!incident) return;
+
+  const lat = Number(incident.latitude);
+  const lng = Number(incident.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+  if (state.activePredictionCircle) {
+    state.map.removeLayer(state.activePredictionCircle);
+  }
+
+  const color = calc.risk_level === "High" ? "#dc2626" : calc.risk_level === "Medium" ? "#f59e0b" : "#16a34a";
+  state.activePredictionCircle = window.L.circle([lat, lng], {
+    radius: Number(calc.radius_km) * 1000,
+    color,
+    fillColor: color,
+    fillOpacity: 0.12,
+    weight: 3,
+  }).addTo(state.map);
+
+  state.activePredictionCircle.bindTooltip(`Predicted exposure radius: ${calc.radius_km} km`, {
+    sticky: true,
+  });
+  if (state.mapMode !== "interactive") setMapMode("interactive");
+  state.map.fitBounds(state.activePredictionCircle.getBounds(), { padding: [28, 28], maxZoom: 12 });
+}
+
+async function loadShelterRecommendations(incidentId) {
+  elements.predictionRecommendations.innerHTML = "";
+  try {
+    const res = await apiFetch(`/api/shelters/recommendations/${incidentId}`);
+    const data = await res.json();
+    const top = (data.recommendations || []).slice(0, 3);
+    if (!top.length) return;
+
+    const title = document.createElement("strong");
+    title.textContent = "Recommended shelters";
+    elements.predictionRecommendations.appendChild(title);
+
+    top.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "recommendation-item";
+      row.innerHTML = `
+        <span>${item.shelter_name}</span>
+        <small>${item.distance_km} km | score ${item.priority_score} | ${item.available_space.toLocaleString()} spaces</small>
+      `;
+      elements.predictionRecommendations.appendChild(row);
+    });
+  } catch (error) {
+    elements.predictionRecommendations.textContent = `Shelter recommendations unavailable: ${error.message}`;
+  }
+}
+
 elements.modeInteractive.addEventListener("click", () => setMapMode("interactive"));
 elements.modeImage.addEventListener("click", () => setMapMode("image"));
+elements.toggleHeatmap.addEventListener("click", toggleHeatmap);
 elements.zoomIn.addEventListener("click", () => {
   if (state.map) {
     state.map.zoomIn();

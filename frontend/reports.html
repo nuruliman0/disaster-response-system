@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports | Disaster Response</title>
+  <link rel="stylesheet" href="/frontend/styles.css?v=20260625responsive">
+</head>
+<body data-page="reports">
+  <main class="page-shell">
+    <nav class="navbar">
+      <a href="/dashboard" class="navbar-brand">DRS Operations</a>
+      <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/incidents">Incidents</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/reports" class="active">Reports</a>
+        <a href="/shelters">Shelters</a>
+        <a href="/responders">Responders</a>
+      </div>
+    </nav>
+
+    <section class="dashboard-topbar">
+      <div>
+        <p class="eyebrow">Operational Analytics</p>
+        <h1>Reports</h1>
+      </div>
+      <div class="session-card">
+        <span id="session-name">Checking session...</span>
+        <strong id="session-role">-</strong>
+        <button type="button" id="logout-button" class="ghost-button">Logout</button>
+      </div>
+    </section>
+
+    <section class="summary-grid" style="margin-bottom: 18px;">
+      <article class="summary-card">
+        <span class="summary-label">Predictions</span>
+        <strong id="report-prediction-count">-</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">MAE</span>
+        <strong id="report-mae">-</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Incidents</span>
+        <strong id="report-incident-count">-</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Resources</span>
+        <strong id="report-resource-count">-</strong>
+      </article>
+    </section>
+
+    <section class="panel" style="margin-bottom: 18px;">
+      <div class="panel-heading">
+        <h2>Report Filters</h2>
+        <p>Filter reports by date, severity, facility state or keyword before exporting.</p>
+      </div>
+      <form id="report-filter-form" class="stack">
+        <div class="form-grid">
+          <label>
+            <span>Start Date</span>
+            <input id="report-start-date" type="date">
+          </label>
+          <label>
+            <span>End Date</span>
+            <input id="report-end-date" type="date">
+          </label>
+          <label>
+            <span>Severity</span>
+            <select id="report-severity">
+              <option value="">All severities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label>
+            <span>Incident Type</span>
+            <select id="report-incident-type">
+              <option value="">All incident types</option>
+              <option value="chemical_leak">Chemical leak</option>
+              <option value="chemical_spill">Chemical spill</option>
+              <option value="toxic_gas">Toxic gas release</option>
+              <option value="explosion">Explosion</option>
+              <option value="fire">Industrial fire</option>
+              <option value="equipment_failure">Equipment failure</option>
+            </select>
+          </label>
+          <label>
+            <span>Facility State</span>
+            <input id="report-state" type="text" placeholder="e.g. Melaka">
+          </label>
+          <label>
+            <span>Keyword</span>
+            <input id="report-search" type="search" placeholder="location, district, description">
+          </label>
+        </div>
+        <div class="button-row">
+          <button type="submit" class="accent-button">Apply Filters</button>
+          <button type="button" id="clear-report-filters" class="ghost-button">Clear</button>
+          <span id="report-filter-status" class="calculation-note"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="content-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Prediction Evaluation</h2>
+          <p>Compares predicted victim count with the incident victim count recorded in the system.</p>
+        </div>
+        <div class="button-row" style="margin-bottom: 14px;">
+          <button type="button" class="accent-button" data-export="prediction-evaluation">Export CSV</button>
+          <button type="button" class="ghost-button" data-export-pdf="prediction-evaluation">Export PDF</button>
+        </div>
+        <div id="prediction-evaluation-list" class="record-list">
+          <div class="empty">Loading prediction evaluation...</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Incident Summary</h2>
+          <p>Incident records grouped by date and severity.</p>
+        </div>
+        <div class="button-row" style="margin-bottom: 14px;">
+          <button type="button" class="accent-button" data-export="incident-summary">Export CSV</button>
+          <button type="button" class="ghost-button" data-export-pdf="incident-summary">Export PDF</button>
+        </div>
+        <div id="incident-summary-list" class="record-list">
+          <div class="empty">Loading incidents...</div>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <div class="panel-heading">
+        <h2>Shelter Resource Utilisation</h2>
+        <p>Evacuation shelter capacity, occupancy and deployed resource totals.</p>
+      </div>
+      <div class="button-row" style="margin-bottom: 14px;">
+        <button type="button" class="accent-button" data-export="resource-utilization">Export CSV</button>
+        <button type="button" class="ghost-button" data-export-pdf="resource-utilization">Export PDF</button>
+      </div>
+      <div id="resource-utilization-list" class="record-list">
+        <div class="empty">Loading resources...</div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <div class="panel-heading">
+        <h2>Emergency Responder Coverage</h2>
+        <p>Hospitals, clinics, police stations and fire stations classified separately from evacuation shelters.</p>
+      </div>
+      <div id="shelter-coverage-list" class="record-list">
+        <div class="empty">Loading coverage...</div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <div class="panel-heading">
+        <h2>Data Quality Checklist</h2>
+        <p>Cleaning checks for coordinates, duplicate records, state/district labels and registered phone numbers.</p>
+      </div>
+      <div id="data-quality-list" class="record-list">
+        <div class="empty">Loading data quality...</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/frontend/module-pages.js?v=20260625responsive"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methodology | Disaster Response</title>
+  <link rel="stylesheet" href="/frontend/styles.css?v=20260625responsive">
+</head>
+<body data-page="methodology">
+  <main class="page-shell">
+    <nav class="navbar">
+      <a href="/dashboard" class="navbar-brand">DRS Operations</a>
+      <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/incidents">Incidents</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/methodology" class="active">Methodology</a>
+        <a href="/reports">Reports</a>
+        <a href="/shelters">Shelters</a>
+        <a href="/responders">Responders</a>
+      </div>
+    </nav>
+
+    <section class="dashboard-topbar">
+      <div>
+        <p class="eyebrow">Governance & Methodology</p>
+        <h1>Methodology</h1>
+      </div>
+      <div class="session-card">
+        <span id="session-name">Checking session...</span>
+        <strong id="session-role">-</strong>
+        <button type="button" id="logout-button" class="ghost-button">Logout</button>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Calculation & Validation</h2>
+          <p>Supervisor-ready explanation for victim density, risk levels, heatmap and prediction accuracy.</p>
+        </div>
+        <div id="methodology-content" class="methodology-grid">
+          <div class="empty">Loading methodology...</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Data Sources</h2>
+          <p>Current and planned datasets for industrial disaster response in Malaysia.</p>
+        </div>
+        <div id="source-list" class="record-list">
+          <div class="empty">Loading sources...</div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/frontend/module-pages.js?v=20260625responsive"></script>
+</body>
+</html>

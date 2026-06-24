@@ -1,0 +1,7 @@
+name,shelter_type,address,state,district,latitude,longitude,capacity,has_hospital_bed,hospital_bed_count,has_icu,has_toxicology_lab,has_decontamination_facility,has_security,is_coordination_center,contact_phone,manager_name,source
+Melaka Hospital,hospital,Jalan Merdeka 75000 Melaka,Melaka,Melaka Tengah,2.1896,102.6480,800,True,450,True,True,False,True,True,+60-6-289-3333,Dr. Ahmad Bin Zainal,MOH
+Clinic Bandaraya Melaka,clinic,Jalan Sultan Ibrahim 75000 Melaka,Melaka,Melaka Tengah,2.1900,102.6470,150,False,0,False,False,False,False,False,+60-6-282-3000,Nurse Siti Fatimah,MOH
+Melaka Fire Station,fire_station,Jalan Tun Razak 75000 Melaka,Melaka,Melaka Tengah,2.1920,102.6500,300,False,0,False,False,False,True,True,+60-6-282-2999,Kapten Ahmad Azmi,Bomba
+Johor Bahru Hospital,hospital,Jalan Abdul Rahman 80100 Johor Bahru,Johor,Johor Bahru,1.4927,103.7453,1000,True,600,True,True,True,True,True,+60-7-224-9000,Dr. Zakaria Bin Mohd,MOH
+Sungai Petani Medical Center,hospital,Persiaran Kota 40000 Shah Alam,Selangor,Shah Alam,3.0673,101.5218,1200,True,700,True,True,True,True,True,+60-3-5519-2000,Dr. Koh Mei Ling,MOH
+Shah Alam Fire Station,fire_station,Jalan Tengku Ampuan 40000 Shah Alam,Selangor,Shah Alam,3.0700,101.5200,400,False,0,False,False,False,True,True,+60-3-5520-3333,Kapten Jamal Siddiq,Bomba

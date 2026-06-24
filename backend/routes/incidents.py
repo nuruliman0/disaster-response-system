@@ -3,8 +3,10 @@ from flask import request, jsonify
 from ..models.user import db
 from ..models.incident import Incident
 from ..models.alert import Alert
+from ..models.prediction import Prediction
 from datetime import datetime
 from .auth import login_required
+from .alerts import send_alert_for_alert
 
 def register_incident_routes(app):
     
@@ -39,9 +41,14 @@ def register_incident_routes(app):
         
         db.session.add(new_incident)
         
-        # Auto-trigger alert based on incident data
-        alert_type = 'high' if (new_incident.severity == 'high' or new_incident.victim_count > 10) else 'medium'
-        message = f"Automated alert: {new_incident.severity.capitalize()} severity {new_incident.incident_type.replace('_', ' ')} reported."
+        # Auto-trigger alert based on incident severity. Large victim counts escalate the alert.
+        alert_type = 'high' if new_incident.victim_count > 10 else new_incident.severity
+        incident_label = new_incident.incident_type.replace('_', ' ')
+        message = (
+            f"{new_incident.severity.capitalize()} severity {incident_label} reported. "
+            f"Victim count recorded: {new_incident.victim_count}. "
+            f"Summary: {new_incident.description or 'No additional field summary provided.'}"
+        )
         
         new_alert = Alert(
             alert_type=alert_type,
@@ -55,8 +62,15 @@ def register_incident_routes(app):
         db.session.add(new_alert)
         
         db.session.commit()
+
+        alert_delivery = send_alert_for_alert(new_alert)
         
-        return jsonify({'message': 'Incident logged', 'incident': new_incident.to_dict()}), 201
+        return jsonify({
+            'message': 'Incident logged',
+            'incident': new_incident.to_dict(),
+            'alert': new_alert.to_dict(),
+            'alert_delivery': alert_delivery,
+        }), 201
     
     @app.route('/api/incidents/<int:incident_id>', methods=['PUT'])
     @login_required
@@ -82,3 +96,29 @@ def register_incident_routes(app):
         
         db.session.commit()
         return jsonify({'message': 'Incident updated', 'incident': incident.to_dict()})
+
+    @app.route('/api/incidents/<int:incident_id>', methods=['DELETE'])
+    @login_required
+    def delete_incident(incident_id):
+        incident = Incident.query.get(incident_id)
+        if not incident:
+            return jsonify({'error': 'Incident not found'}), 404
+
+        deleted_predictions = Prediction.query.filter_by(incident_id=incident.id).delete()
+        related_alerts_query = Alert.query.filter_by(location_name=incident.location_name)
+        if incident.latitude is not None and incident.longitude is not None:
+            related_alerts_query = related_alerts_query.filter_by(
+                latitude=incident.latitude,
+                longitude=incident.longitude,
+            )
+        deleted_alerts = related_alerts_query.delete()
+
+        db.session.delete(incident)
+        db.session.commit()
+
+        return jsonify({
+            'message': 'Incident deleted',
+            'incident_id': incident_id,
+            'deleted_predictions': deleted_predictions,
+            'deleted_alerts': deleted_alerts,
+        })

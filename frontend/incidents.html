@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incidents | Disaster Response</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="/frontend/styles.css?v=20260625responsive">
+  <style>
+    .incident-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+    #incident-map {
+      height: 360px;
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .metric-strip .summary-card { padding: 12px; }
+    @media(max-width: 980px) {
+      .incident-grid { grid-template-columns: 1fr; }
+    }
+    @media(max-width: 640px) {
+      #incident-map { height: 300px; }
+      .metric-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-page="incidents">
+  <main class="page-shell">
+    <nav class="navbar">
+      <a href="/dashboard" class="navbar-brand">DRS Operations</a>
+      <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/incidents" class="active">Incidents</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/reports">Reports</a>
+        <a href="/shelters">Shelters</a>
+        <a href="/responders">Responders</a>
+      </div>
+    </nav>
+
+    <section class="dashboard-topbar">
+      <div>
+        <p class="eyebrow">Incident Operations</p>
+        <h1>Incident Reporting</h1>
+      </div>
+      <div class="session-card">
+        <span id="session-name">Checking session...</span>
+        <strong id="session-role">-</strong>
+        <button type="button" id="logout-button" class="ghost-button">Logout</button>
+      </div>
+    </section>
+
+    <section class="incident-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Industrial Zone Location</h2>
+          <p>Select the industrial dataset, choose the affected zone, or drop a pin on the map.</p>
+        </div>
+        <div class="form-grid" style="margin-bottom: 12px;">
+          <label>
+            <span>Dataset Location</span>
+            <select id="incident-place-select">
+              <option value="Melaka, Malaysia">Melaka, Malaysia</option>
+            </select>
+          </label>
+          <label>
+            <span>Industrial Zone</span>
+            <select id="incident-zone-select">
+              <option value="">Load zones first</option>
+            </select>
+          </label>
+        </div>
+        <div class="button-row" style="margin-bottom: 12px;">
+          <button type="button" id="incident-load-zones" class="accent-button">Load Industrial Zones</button>
+          <button type="button" id="incident-use-map-centre" class="ghost-button">Use Map Centre</button>
+        </div>
+        <div id="incident-map"></div>
+        <p id="incident-location-status" class="calculation-note" style="margin-top: 10px;">Map tools are loading.</p>
+        <div class="metric-strip">
+          <article class="summary-card">
+            <span class="summary-label">Selected Dataset</span>
+            <strong id="incident-selected-place">-</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Zone Count</span>
+            <strong id="incident-zone-count">-</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Zone Risk</span>
+            <strong id="incident-zone-risk">-</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Submit Incident</h2>
+          <p>Record the disaster type, severity and verified location before dispatching alerts.</p>
+        </div>
+        <form id="incident-form" class="stack">
+          <label>
+            <span>Incident Type</span>
+            <select id="incident-type" required>
+              <option value="chemical_leak">Chemical leak</option>
+              <option value="chemical_spill">Chemical spill</option>
+              <option value="toxic_gas">Toxic gas release</option>
+              <option value="explosion">Explosion</option>
+              <option value="fire">Industrial fire</option>
+              <option value="equipment_failure">Equipment failure</option>
+            </select>
+          </label>
+          <label>
+            <span>Severity</span>
+            <select id="incident-severity" required>
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label>
+            <span>Location Name</span>
+            <input id="incident-location" type="text" placeholder="Select zone or drop a pin" required>
+          </label>
+          <div class="form-grid">
+            <label>
+              <span>Latitude</span>
+              <input id="incident-latitude" type="number" step="any" placeholder="Auto-filled">
+            </label>
+            <label>
+              <span>Longitude</span>
+              <input id="incident-longitude" type="number" step="any" placeholder="Auto-filled">
+            </label>
+          </div>
+          <label>
+            <span>Victim Count</span>
+            <input id="incident-victims" type="number" min="0" value="0">
+          </label>
+          <label>
+            <span>Incident Summary</span>
+            <textarea id="incident-description" rows="4" placeholder="Brief operational summary"></textarea>
+          </label>
+          <button type="submit" id="submit-incident" class="accent-button">Submit Incident</button>
+          <p id="incident-form-status" class="calculation-note"></p>
+        </form>
+      </section>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <div class="panel-heading">
+        <h2>Incident Records</h2>
+          <p>Recent incident reports with severity and alert workflow status.</p>
+      </div>
+      <div class="summary-grid" style="grid-template-columns: repeat(1, minmax(0, 1fr)); margin-bottom: 14px;">
+        <article class="summary-card">
+          <span class="summary-label">Total Incidents</span>
+          <strong id="incident-count">-</strong>
+        </article>
+      </div>
+      <div id="incident-list" class="record-list">
+        <div class="empty">Loading incidents...</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/frontend/module-pages.js?v=20260625responsive"></script>
+</body>
+</html>

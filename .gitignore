@@ -5,3 +5,7 @@ __pycache__/
 cache/
 backend/data/
 backend/cache/
+tmp/
+.DS_Store
+frontend/.DS_Store
+data/telegram_subscribers.json

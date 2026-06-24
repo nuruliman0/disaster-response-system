@@ -1,0 +1,17 @@
+{
+  "numeric_features": [
+    "priority_tier",
+    "capacity_score",
+    "dist_nearest_industrial_km",
+    "dist_nearest_hospital_km",
+    "population_density_5km",
+    "has_road_access",
+    "is_government_managed"
+  ],
+  "kmeans_features": [
+    "lat",
+    "lon",
+    "priority_tier",
+    "capacity_score"
+  ]
+}

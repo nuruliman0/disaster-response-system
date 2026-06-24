@@ -10,6 +10,7 @@ from .models.resource import Resource
 from .models.incident import Incident
 from .models.alert import Alert
 from .models.prediction import Prediction
+from .models.risk_data import HistoricalIncident, IndustrialZone, PopulationLayer
 from .routes.auth import register_routes
 from .routes.shelters import register_shelter_routes
 from .routes.resources import register_resource_routes
@@ -17,6 +18,11 @@ from .routes.incidents import register_incident_routes
 from .routes.alerts import register_alert_routes
 from .routes.geodata import register_geodata_routes
 from .routes.predictions import register_prediction_routes
+from .routes.risk_data import register_risk_data_routes
+from .routes.schools import register_schools_routes
+from .routes.project_status import register_project_status_routes
+from .routes.reports import register_report_routes
+from .routes.population import population_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -32,6 +38,11 @@ register_incident_routes(app)
 register_alert_routes(app)
 register_geodata_routes(app)
 register_prediction_routes(app)
+register_risk_data_routes(app)
+register_schools_routes(app)
+register_project_status_routes(app)
+register_report_routes(app)
+app.register_blueprint(population_bp)
 
 @app.route('/')
 def home():
@@ -66,6 +77,32 @@ def shelters_page():
     return send_from_directory(FRONTEND_DIR, 'shelters.html')
 
 
+@app.route('/responders')
+def responders_page():
+    return send_from_directory(FRONTEND_DIR, 'responders.html')
+
+
+@app.route('/incidents')
+def incidents_page():
+    return send_from_directory(FRONTEND_DIR, 'incidents.html')
+
+
+@app.route('/alerts')
+def alerts_page():
+    return send_from_directory(FRONTEND_DIR, 'alerts.html')
+
+
+@app.route('/methodology')
+def methodology_page():
+    return send_from_directory(FRONTEND_DIR, 'methodology.html')
+
+
+@app.route('/reports')
+@app.route('/analytics')
+def reports_page():
+    return send_from_directory(FRONTEND_DIR, 'reports.html')
+
+
 @app.route('/industrial-zones-viewer')
 def industrial_zones_viewer():
     return send_from_directory(FRONTEND_DIR, 'index.html')
@@ -78,7 +115,7 @@ def frontend_assets(filename):
 def init_db():
     with app.app_context():
         db.create_all()
-        print("✅ Tables created: users, shelters, resources, incidents, alerts, predictions")
+        print("✅ Tables created: users, shelters, resources, incidents, alerts, predictions, risk data")
         
         # Create admin if not exists
         if not User.query.filter_by(username='admin').first():
@@ -142,10 +179,17 @@ if __name__ == '__main__':
     print("   POST /api/industrial-zones/refresh")
     print("   GET  /api/predictions")
     print("   POST /api/predictions/predict/<incident_id>")
+    print("   POST /api/population/impact")
+    print("   GET  /api/schools/districts")
     print("   GET  /login")
     print("   GET  /register")
     print("   GET  /dashboard")
     print("   GET  /shelters")
+    print("   GET  /responders")
+    print("   GET  /incidents")
+    print("   GET  /alerts")
+    print("   GET  /methodology")
+    print("   GET  /reports")
     print("   GET  /industrial-zones-viewer")
     print("\n")
     app.run(debug=debug, host=host, port=port)

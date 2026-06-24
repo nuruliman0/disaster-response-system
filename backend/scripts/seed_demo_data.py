@@ -6,10 +6,13 @@ from backend.models.resource import Resource
 from backend.models.incident import Incident
 from backend.models.alert import Alert
 from backend.models.prediction import Prediction
+from backend.models.risk_data import HistoricalIncident, IndustrialZone, PopulationLayer
 
 
 def ensure_user(username, full_name, staff_id, phone_number, role, password):
     user = User.query.filter_by(username=username).first()
+    if user is None:
+        user = User.query.filter_by(staff_id=staff_id).first()
     if user is None:
         user = User(
             username=username,
@@ -21,6 +24,16 @@ def ensure_user(username, full_name, staff_id, phone_number, role, password):
         user.set_password(password)
         db.session.add(user)
         db.session.flush()
+        return user
+
+    user.username = username
+    user.full_name = full_name
+    user.staff_id = staff_id
+    user.phone_number = phone_number
+    user.role = role
+    if not user.password_hash:
+        user.set_password(password)
+    db.session.flush()
     return user
 
 
@@ -93,6 +106,38 @@ def ensure_prediction(data):
     return prediction
 
 
+def ensure_historical_incident(data):
+    incident = HistoricalIncident.query.filter_by(title=data["title"]).first()
+    if incident is None:
+        incident = HistoricalIncident(**data)
+        db.session.add(incident)
+        db.session.flush()
+        return incident
+
+    for key, value in data.items():
+        setattr(incident, key, value)
+    db.session.flush()
+    return incident
+
+
+def ensure_population_layer(data):
+    layer = PopulationLayer.query.filter_by(
+        source=data["source"],
+        geography=data["geography"],
+        year=data["year"],
+    ).first()
+    if layer is None:
+        layer = PopulationLayer(**data)
+        db.session.add(layer)
+        db.session.flush()
+        return layer
+
+    for key, value in data.items():
+        setattr(layer, key, value)
+    db.session.flush()
+    return layer
+
+
 def seed_demo_data():
     with app.app_context():
         db.create_all()
@@ -120,30 +165,42 @@ def seed_demo_data():
                 "address": "Ayer Keroh, Melaka",
                 "latitude": 2.2469,
                 "longitude": 102.2873,
+                "shelter_type": "hospital",
                 "capacity": 500,
                 "current_occupancy": 210,
                 "facilities": "medical,food,water,power",
                 "contact_phone": "0611111111",
+                "state": "Melaka",
+                "district": "Melaka Tengah",
+                "source": "Demo cleaned dataset",
             },
             {
                 "name": "DEMO Shelter Johor Bahru North",
                 "address": "Skudai, Johor",
                 "latitude": 1.5338,
                 "longitude": 103.6578,
+                "shelter_type": "hospital",
                 "capacity": 700,
                 "current_occupancy": 430,
                 "facilities": "medical,food,water,evacuation_bus",
                 "contact_phone": "0722222222",
+                "state": "Johor",
+                "district": "Johor Bahru",
+                "source": "Demo cleaned dataset",
             },
             {
                 "name": "DEMO Shelter Selangor Klang Hub",
                 "address": "Klang, Selangor",
                 "latitude": 3.0402,
                 "longitude": 101.4433,
+                "shelter_type": "fire_station",
                 "capacity": 900,
                 "current_occupancy": 620,
                 "facilities": "medical,food,water,command_center",
                 "contact_phone": "0333333333",
+                "state": "Selangor",
+                "district": "Klang",
+                "source": "Demo cleaned dataset",
             },
         ]
 
@@ -258,6 +315,119 @@ def seed_demo_data():
         for item in predictions:
             ensure_prediction(item)
 
+        historical_incidents = [
+            {
+                "incident_type": "chemical_spill",
+                "title": "Simulated ammonia leak near Batu Berendam industrial area",
+                "location_name": "Batu Berendam Industrial Zone, Melaka",
+                "state": "Melaka",
+                "latitude": 2.2571,
+                "longitude": 102.2519,
+                "severity": "high",
+                "casualty_count": 28,
+                "incident_date": (now - timedelta(days=520)).date(),
+                "source_name": "Simulated prototype dataset",
+                "is_simulated": True,
+                "notes": "Used to demonstrate historical incident weighting for heatmap risk.",
+            },
+            {
+                "incident_type": "explosion",
+                "title": "Simulated refinery explosion scenario near Sungai Udang",
+                "location_name": "PETRONAS Melaka Refinery Complex, Melaka",
+                "state": "Melaka",
+                "latitude": 2.2847,
+                "longitude": 102.1237,
+                "severity": "high",
+                "casualty_count": 35,
+                "incident_date": (now - timedelta(days=760)).date(),
+                "source_name": "Simulated prototype dataset",
+                "is_simulated": True,
+                "notes": "Prototype historical record for refinery and petrochemical risk.",
+            },
+            {
+                "incident_type": "fire",
+                "title": "Simulated manufacturing fire near Ayer Keroh",
+                "location_name": "Ayer Keroh Industrial Area, Melaka",
+                "state": "Melaka",
+                "latitude": 2.2624,
+                "longitude": 102.2861,
+                "severity": "medium",
+                "casualty_count": 8,
+                "incident_date": (now - timedelta(days=330)).date(),
+                "source_name": "Simulated prototype dataset",
+                "is_simulated": True,
+                "notes": "Prototype historical record for manufacturing fire exposure.",
+            },
+            {
+                "incident_type": "toxic_gas",
+                "title": "Simulated toxic gas release near Pasir Gudang",
+                "location_name": "Pasir Gudang Industrial Area, Johor",
+                "state": "Johor",
+                "latitude": 1.4585,
+                "longitude": 103.9039,
+                "severity": "high",
+                "casualty_count": 42,
+                "incident_date": (now - timedelta(days=620)).date(),
+                "source_name": "Simulated prototype dataset",
+                "is_simulated": True,
+                "notes": "Prototype cross-state record for later Johor heatmap testing.",
+            },
+            {
+                "incident_type": "explosion",
+                "title": "Simulated pipeline explosion near Klang industrial belt",
+                "location_name": "Klang Port Industrial Belt, Selangor",
+                "state": "Selangor",
+                "latitude": 3.0036,
+                "longitude": 101.3991,
+                "severity": "high",
+                "casualty_count": 35,
+                "incident_date": (now - timedelta(days=410)).date(),
+                "source_name": "Simulated prototype dataset",
+                "is_simulated": True,
+                "notes": "Prototype cross-state record for later Selangor heatmap testing.",
+            },
+        ]
+        for item in historical_incidents:
+            ensure_historical_incident(item)
+
+        population_layers = [
+            {
+                "name": "DOSM/OpenDOSM state population proxy - Melaka",
+                "source": "OpenDOSM prototype proxy",
+                "geography": "Melaka",
+                "year": 2025,
+                "population_count": 1030000,
+                "population_density_per_km2": 580,
+                "resolution": "state",
+                "source_url": "https://open.dosm.gov.my/",
+                "notes": "Prototype value used until district-level OpenDOSM or WorldPop raster extraction is added.",
+            },
+            {
+                "name": "DOSM/OpenDOSM state population proxy - Johor",
+                "source": "OpenDOSM prototype proxy",
+                "geography": "Johor",
+                "year": 2025,
+                "population_count": 4100000,
+                "population_density_per_km2": 210,
+                "resolution": "state",
+                "source_url": "https://open.dosm.gov.my/",
+                "notes": "Prototype value used until district-level OpenDOSM or WorldPop raster extraction is added.",
+            },
+            {
+                "name": "DOSM/OpenDOSM state population proxy - Selangor",
+                "source": "OpenDOSM prototype proxy",
+                "geography": "Selangor",
+                "year": 2025,
+                "population_count": 7300000,
+                "population_density_per_km2": 1000,
+                "resolution": "state",
+                "source_url": "https://open.dosm.gov.my/",
+                "notes": "Prototype value used until district-level OpenDOSM or WorldPop raster extraction is added.",
+            },
+        ]
+        for item in population_layers:
+            ensure_population_layer(item)
+
         db.session.commit()
 
         print("Demo data seeded/updated successfully.")
@@ -267,6 +437,9 @@ def seed_demo_data():
         print(f"Incidents: {Incident.query.count()}")
         print(f"Alerts: {Alert.query.count()}")
         print(f"Predictions: {Prediction.query.count()}")
+        print(f"Industrial zones: {IndustrialZone.query.count()}")
+        print(f"Historical incidents: {HistoricalIncident.query.count()}")
+        print(f"Population layers: {PopulationLayer.query.count()}")
 
 
 if __name__ == "__main__":

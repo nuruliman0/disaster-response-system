@@ -1,0 +1,2 @@
+incident_type,title,location_name,state,latitude,longitude,severity,casualty_count,incident_date,source_name,source_url,notes
+chemical_leak,Example verified case title,Example industrial area,Johor,1.500000,103.700000,high,0,2024-01-01,DOSH/JBPM/NADMA or official report URL,https://example.gov.my,Replace this row with verified official records only.

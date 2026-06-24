@@ -1,0 +1,131 @@
+{
+  "dataset": {
+    "total_records": 11534,
+    "label_distribution": {
+      "Available": 6331,
+      "Near Capacity": 5087,
+      "Overcrowded": 116
+    },
+    "category_distribution": {
+      "clinic": 2874,
+      "mosque": 1875,
+      "pharmacy": 1322,
+      "health_facility": 1302,
+      "hotel": 886,
+      "community_centre": 562,
+      "government_office": 515,
+      "hospital": 499,
+      "temple": 346,
+      "police_station": 247,
+      "college": 247,
+      "sports_centre": 240,
+      "church": 177,
+      "university": 151,
+      "warehouse": 116,
+      "fire_station": 82,
+      "stadium": 54,
+      "convention_centre": 20,
+      "motel": 14,
+      "military_barracks": 3
+    }
+  },
+  "random_forest": {
+    "r2": 0.9996,
+    "mae": 0.62,
+    "feature_importance": {
+      "priority_tier": 2.020937192740365e-05,
+      "capacity_score": 2.639968011131098e-05,
+      "dist_nearest_industrial_km": 0.9807424940450395,
+      "dist_nearest_hospital_km": 0.0004945669831777055,
+      "population_density_5km": 0.01870591213684213,
+      "has_road_access": 0.0,
+      "is_government_managed": 1.0417782901934189e-05
+    }
+  },
+  "logistic_regression": {
+    "accuracy": 1.0,
+    "f1_macro": 1.0,
+    "classes": [
+      "Available",
+      "Near Capacity",
+      "Overcrowded"
+    ],
+    "report": "               precision    recall  f1-score   support\n\n    Available       1.00      1.00      1.00      1266\nNear Capacity       1.00      1.00      1.00      1018\n  Overcrowded       1.00      1.00      1.00        23\n\n     accuracy                           1.00      2307\n    macro avg       1.00      1.00      1.00      2307\n weighted avg       1.00      1.00      1.00      2307\n"
+  },
+  "kmeans": {
+    "n_clusters": 10,
+    "silhouette_score": 0.7197,
+    "cluster_stats": {
+      "0": {
+        "count": 393,
+        "center_lat": 3.6491,
+        "center_lon": 101.8697,
+        "avg_capacity": 5.0,
+        "avg_priority": 1.0
+      },
+      "1": {
+        "count": 2632,
+        "center_lat": 3.1692,
+        "center_lon": 101.7339,
+        "avg_capacity": 2.0,
+        "avg_priority": 1.0
+      },
+      "2": {
+        "count": 3043,
+        "center_lat": 3.0955,
+        "center_lon": 101.6406,
+        "avg_capacity": 1.9619,
+        "avg_priority": 3.9954
+      },
+      "3": {
+        "count": 1383,
+        "center_lat": 5.4916,
+        "center_lon": 101.0426,
+        "avg_capacity": 2.0,
+        "avg_priority": 1.0
+      },
+      "4": {
+        "count": 464,
+        "center_lat": 4.9607,
+        "center_lon": 115.2552,
+        "avg_capacity": 2.0,
+        "avg_priority": 1.0
+      },
+      "5": {
+        "count": 321,
+        "center_lat": 1.677,
+        "center_lon": 110.8221,
+        "avg_capacity": 2.2056,
+        "avg_priority": 1.0
+      },
+      "6": {
+        "count": 722,
+        "center_lat": 1.7027,
+        "center_lon": 103.4067,
+        "avg_capacity": 2.0,
+        "avg_priority": 1.0
+      },
+      "7": {
+        "count": 1361,
+        "center_lat": 3.0911,
+        "center_lon": 101.6778,
+        "avg_capacity": 4.1506,
+        "avg_priority": 2.9978
+      },
+      "8": {
+        "count": 1131,
+        "center_lat": 3.1029,
+        "center_lon": 101.6513,
+        "avg_capacity": 3.0,
+        "avg_priority": 2.7091
+      },
+      "9": {
+        "count": 84,
+        "center_lat": 4.8476,
+        "center_lon": 115.4503,
+        "avg_capacity": 5.0,
+        "avg_priority": 1.0
+      }
+    }
+  }
+}

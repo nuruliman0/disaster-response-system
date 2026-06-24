@@ -3,29 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Industrial Zones Viewer</title>
+  <title>Industrial Disaster Response Dashboard</title>
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   >
-  <link rel="stylesheet" href="/frontend/styles.css">
+  <link rel="stylesheet" href="/frontend/styles.css?v=20260625responsive">
 </head>
 <body>
   <main class="page-shell">
     <nav class="navbar">
-      <a href="/dashboard" class="navbar-brand">Disaster Response</a>
+      <a href="/dashboard" class="navbar-brand">DRS Operations</a>
       <div class="nav-links">
         <a href="/dashboard" class="active">Dashboard</a>
+        <a href="/incidents">Incidents</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/reports">Reports</a>
         <a href="/shelters">Shelters</a>
-        <a href="/login" id="nav-login">Login</a>
+        <a href="/responders">Responders</a>
       </div>
     </nav>
     <section class="dashboard-topbar">
       <div>
-        <p class="eyebrow">Disaster Response System</p>
-        <h1>Response Dashboard</h1>
+        <p class="eyebrow">Command Centre</p>
+        <h1>Industrial Disaster Operations</h1>
       </div>
       <div class="session-card">
         <span id="session-name">Checking session...</span>
@@ -37,8 +41,8 @@
     <section class="panel-grid">
       <section class="panel">
         <div class="panel-heading">
-          <h2>Map Controls</h2>
-          <p>Select a Malaysian state or federal territory from the dropdown.</p>
+          <h2>Geospatial Controls</h2>
+          <p>Select a Malaysian state or federal territory and load the available industrial risk layer.</p>
         </div>
 
         <div class="stack">
@@ -48,7 +52,7 @@
           </label>
 
           <div class="button-row">
-            <button type="button" id="load-data">Load Existing</button>
+            <button type="button" id="load-data">Load Cached Dataset</button>
             <button type="button" id="refresh-data" class="accent-button">Refresh from OpenStreetMap</button>
           </div>
         </div>
@@ -82,18 +86,34 @@
     <section class="content-grid">
       <section class="panel">
         <div class="panel-heading">
-          <h2>Generated Map</h2>
-          <p>Switch between interactive zoom map and rendered image preview.</p>
+          <h2>Industrial Risk Map</h2>
+          <p>Review industrial zones, risk classes, incident markers and heat intensity.</p>
         </div>
         <div class="map-toolbar">
-          <div class="button-row">
-            <button type="button" id="mode-interactive" class="accent-button">Interactive</button>
-            <button type="button" id="mode-image" class="ghost-button">Image Preview</button>
+          <div class="toolbar-group">
+            <span class="toolbar-label">View</span>
+            <div class="segmented-control">
+              <button type="button" id="mode-interactive" class="accent-button">Interactive</button>
+              <button type="button" id="mode-image" class="ghost-button">Image Preview</button>
+            </div>
           </div>
-          <div class="button-row">
-            <button type="button" id="zoom-in">Zoom In</button>
-            <button type="button" id="zoom-out">Zoom Out</button>
-            <button type="button" id="reset-view">Reset View</button>
+          <div class="toolbar-group toolbar-risk">
+            <span class="toolbar-label">Risk Level</span>
+            <div class="risk-legend" aria-label="Risk legend">
+              <span><i class="risk-dot risk-low"></i>Low</span>
+              <span><i class="risk-dot risk-medium"></i>Medium</span>
+              <span><i class="risk-dot risk-high"></i>High</span>
+              <span><i class="risk-dot risk-heat"></i>Heat</span>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">Map Tools</span>
+            <div class="button-row compact-actions">
+              <button type="button" id="toggle-heatmap" class="accent-button">Heatmap On</button>
+              <button type="button" id="zoom-in">Zoom In</button>
+              <button type="button" id="zoom-out">Zoom Out</button>
+              <button type="button" id="reset-view">Reset View</button>
+            </div>
           </div>
         </div>
         <div class="image-frame">
@@ -127,20 +147,20 @@
     <section class="panel-grid" style="margin-top: 18px;">
       <section class="panel">
         <div class="panel-heading">
-          <h2>Shelter Coordination (Live)</h2>
-          <p>Real-time status of operational shelters and capacity.</p>
+          <h2>Shelter Coordination</h2>
+          <p>Evacuation shelter candidates and registered shelter capacity.</p>
         </div>
         <div class="summary-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
           <article class="summary-card">
-            <span class="summary-label">Total Shelters</span>
+            <span class="summary-label">Shelter Candidates</span>
             <strong id="shelter-total">-</strong>
           </article>
           <article class="summary-card">
-            <span class="summary-label">Availability</span>
+            <span class="summary-label">Registered Availability</span>
             <strong id="shelter-availability">-</strong>
           </article>
           <article class="summary-card">
-            <span class="summary-label">Current Occupancy</span>
+            <span class="summary-label">Occupancy / Capacity</span>
             <strong id="shelter-occupancy">-</strong>
           </article>
           <article class="summary-card">
@@ -155,8 +175,8 @@
 
       <section class="panel">
         <div class="panel-heading">
-          <h2>ML Risk Prediction (Demo)</h2>
-          <p>Run prediction model for recent incidents using GIS variables.</p>
+          <h2>Risk Prediction Workflow</h2>
+          <p>Run incident exposure estimates using GIS, population density and response-resource variables.</p>
         </div>
         <div class="stack">
           <label>
@@ -181,10 +201,21 @@
               <span class="summary-label">Confidence</span>
               <strong id="pred-confidence">-</strong>
             </article>
+            <article class="summary-card">
+              <span class="summary-label">Exposure Radius</span>
+              <strong id="pred-radius">-</strong>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Population In Radius</span>
+              <strong id="pred-population">-</strong>
+            </article>
           </div>
+          <p id="prediction-calculation" class="calculation-note"></p>
+          <div id="prediction-recommendations" class="recommendation-list"></div>
         </div>
       </section>
     </section>
+
   </main>
 
   <script
@@ -192,6 +223,7 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="/frontend/app.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="/frontend/app.js?v=20260625responsive"></script>
 </body>
 </html>
