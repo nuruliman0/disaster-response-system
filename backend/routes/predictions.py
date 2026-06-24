@@ -9,6 +9,7 @@ from ..models.risk_data import PopulationLayer
 from ..utils.occupancy_predictor import predict_shelter_occupancy_simple
 from .auth import login_required
 from .shelters import SHELTER_TYPES, _load_shelter_candidates
+from .resources import _find_candidate_option, _get_or_create_shelter_from_candidate
 
 # ML model inference (loaded lazily on first request)
 try:
@@ -211,7 +212,13 @@ def register_prediction_routes(app):
         
         # Use evacuation shelters only. Emergency responders are listed separately.
         shelters_db = Shelter.query.filter(Shelter.shelter_type.in_(SHELTER_TYPES)).all()
-        shelters_list = [s.to_dict() for s in shelters_db] + _load_shelter_candidates()
+        shelters_list = []
+        for shelter in shelters_db:
+            row = shelter.to_dict()
+            row["shelter_ref"] = f"registered:{shelter.id}"
+            row["record_scope"] = "registered"
+            shelters_list.append(row)
+        shelters_list += _load_shelter_candidates()
         
         if not shelters_list:
             return jsonify({'error': 'No evacuation shelter records available'}), 400
@@ -266,6 +273,8 @@ def register_prediction_routes(app):
             
             recommendations.append({
                 'shelter_id': occ['shelter_id'],
+                'shelter_ref': occ.get('shelter_ref'),
+                'record_scope': occ.get('record_scope'),
                 'shelter_name': occ['shelter_name'],
                 'shelter_type': occ['shelter_type'],
                 'priority_score': priority_score,
@@ -301,6 +310,59 @@ def register_prediction_routes(app):
                 'can_accommodate_all': sum(s['available_space'] for s in recommendations) >= predicted_victims,
                 'shelters_within_10km': len([r for r in recommendations if r['distance_km'] <= 10]),
             }
+        }), 200
+
+    @app.route('/api/predictions/incidents/<int:incident_id>/shelter-occupancy', methods=['POST'])
+    @login_required
+    def update_recommended_shelter_occupancy(incident_id):
+        incident = Incident.query.get(incident_id)
+        if not incident:
+            return jsonify({'error': 'Incident not found'}), 404
+
+        data = request.get_json(silent=True) or {}
+        shelter_ref = str(data.get('shelter_ref') or data.get('shelter_id') or '').strip()
+        if not shelter_ref:
+            return jsonify({'error': 'A shelter reference is required'}), 400
+
+        try:
+            evacuees_sent = int(data.get('evacuees_sent', 0))
+        except (TypeError, ValueError):
+            evacuees_sent = 0
+        if evacuees_sent < 1:
+            return jsonify({'error': 'Evacuees sent must be at least 1'}), 400
+
+        if shelter_ref.startswith('candidate:'):
+            candidate = _find_candidate_option(shelter_ref)
+            if not candidate:
+                return jsonify({'error': 'Shelter candidate not found'}), 404
+            shelter = _get_or_create_shelter_from_candidate(candidate)
+            if not shelter:
+                return jsonify({'error': 'Shelter candidate has invalid coordinates'}), 400
+        else:
+            try:
+                shelter_id = int(shelter_ref.replace('registered:', ''))
+            except (TypeError, ValueError):
+                return jsonify({'error': 'A valid shelter reference is required'}), 400
+            shelter = Shelter.query.get(shelter_id)
+
+        if not shelter:
+            return jsonify({'error': 'Shelter not found'}), 404
+
+        previous_occupancy = shelter.current_occupancy or 0
+        shelter.current_occupancy = max(0, previous_occupancy + evacuees_sent)
+        db.session.commit()
+
+        return jsonify({
+            'message': 'Shelter occupancy updated',
+            'incident_id': incident.id,
+            'incident_location': incident.location_name,
+            'shelter': shelter.to_dict(),
+            'previous_occupancy': previous_occupancy,
+            'evacuees_sent': evacuees_sent,
+            'current_occupancy': shelter.current_occupancy,
+            'capacity': shelter.capacity,
+            'occupancy_rate_percent': round((shelter.current_occupancy / shelter.capacity) * 100, 1) if shelter.capacity else 0,
+            'is_over_capacity': bool(shelter.capacity and shelter.current_occupancy > shelter.capacity),
         }), 200
 
     # Register ML-powered routes
@@ -448,6 +510,7 @@ def _register_ml_routes(app):
                 if scored['distance_km'] <= max_dist:
                     results.append({
                         'shelter_id':        row.get("id"),
+                        'shelter_ref':       f"registered:{row.get('id')}" if row.get("id") else f"candidate:{row.get('candidate_id')}",
                         'shelter_name':      row.get("name"),
                         'shelter_type':      row.get("shelter_type", ""),
                         'record_scope':      row.get("record_scope", "candidate"),

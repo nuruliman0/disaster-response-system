@@ -130,6 +130,10 @@ class OccupancyPredictor:
             
             predictions.append({
                 'shelter_id': shelter.get('id'),
+                'shelter_ref': shelter.get('shelter_ref') or (
+                    f"registered:{shelter.get('id')}" if shelter.get('id') else f"candidate:{shelter.get('candidate_id')}"
+                ),
+                'record_scope': shelter.get('record_scope') or ('registered' if shelter.get('id') else 'candidate'),
                 'shelter_name': shelter.get('name'),
                 'shelter_type': shelter_type,
                 'current_occupancy': current_occ,

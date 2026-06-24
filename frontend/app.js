@@ -207,6 +207,15 @@ async function apiFetch(url, options = {}) {
   return response;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 function initLeafletMap() {
   if (!state.leafletReady || state.map) {
     return;
@@ -812,10 +821,28 @@ async function loadShelterRecommendations(incidentId) {
     top.forEach((item) => {
       const row = document.createElement("div");
       row.className = "recommendation-item";
+      const shelterRef = item.shelter_ref || (item.shelter_id ? `registered:${item.shelter_id}` : "");
       row.innerHTML = `
-        <span>${item.shelter_name}</span>
-        <small>${item.distance_km} km | score ${item.priority_score} | ${item.available_space.toLocaleString()} spaces</small>
+        <span>${escapeHtml(item.shelter_name)}</span>
+        <small>${item.distance_km} km | score ${item.priority_score} | ${Number(item.available_space || 0).toLocaleString()} spaces | current occupancy ${Number(item.current_occupancy || 0).toLocaleString()} / ${Number(item.capacity || 0).toLocaleString()}</small>
       `;
+      if (shelterRef) {
+        const form = document.createElement("div");
+        form.className = "occupancy-update";
+        form.innerHTML = `
+          <label>
+            Evacuees Sent
+            <input type="number" min="1" step="1" placeholder="e.g. 25">
+          </label>
+          <button type="button" class="ghost-button">Update Occupancy</button>
+          <small class="occupancy-update-status"></small>
+        `;
+        const input = form.querySelector("input");
+        const button = form.querySelector("button");
+        const status = form.querySelector(".occupancy-update-status");
+        button.addEventListener("click", () => updateShelterOccupancy(incidentId, shelterRef, input, status, button));
+        row.appendChild(form);
+      }
       elements.predictionRecommendations.appendChild(row);
     });
   } catch (error) {
@@ -823,6 +850,36 @@ async function loadShelterRecommendations(incidentId) {
   }
 
   await loadResourceAllocationPrediction(incidentId);
+  await loadNearestResponders(incidentId);
+}
+
+async function updateShelterOccupancy(incidentId, shelterRef, input, status, button) {
+  const evacueesSent = parseInt(input.value, 10);
+  if (!Number.isFinite(evacueesSent) || evacueesSent < 1) {
+    status.textContent = "Enter at least 1 evacuee.";
+    return;
+  }
+
+  try {
+    button.disabled = true;
+    button.textContent = "Updating...";
+    const response = await apiFetch(`/api/predictions/incidents/${incidentId}/shelter-occupancy`, {
+      method: "POST",
+      body: JSON.stringify({
+        shelter_ref: shelterRef,
+        evacuees_sent: evacueesSent,
+      }),
+    });
+    const data = await response.json();
+    status.textContent = `Updated: ${Number(data.current_occupancy || 0).toLocaleString()} / ${Number(data.capacity || 0).toLocaleString()} occupied.`;
+    input.value = "";
+    await loadShelterSummary();
+  } catch (error) {
+    status.textContent = `Update failed: ${error.message}`;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Update Occupancy";
+  }
 }
 
 async function loadResourceAllocationPrediction(incidentId) {
@@ -873,6 +930,51 @@ async function loadResourceAllocationPrediction(incidentId) {
   } catch (error) {
     const note = document.createElement("small");
     note.textContent = `Resource allocation prediction unavailable: ${error.message}`;
+    section.appendChild(note);
+  }
+}
+
+async function loadNearestResponders(incidentId) {
+  const incident = state.incidents.find((item) => String(item.id) === String(incidentId));
+  if (!incident || incident.latitude === null || incident.longitude === null) return;
+
+  const section = document.createElement("div");
+  section.className = "recommendation-subsection";
+  section.innerHTML = "<strong>Nearest emergency responders</strong>";
+  elements.predictionRecommendations.appendChild(section);
+
+  try {
+    const params = new URLSearchParams({
+      lat: String(incident.latitude),
+      lon: String(incident.longitude),
+      limit: "6",
+      max_distance_km: "50",
+    });
+    const response = await apiFetch(`/api/responders/nearest?${params}`);
+    const data = await response.json();
+    const responders = data.responders || [];
+
+    if (!responders.length) {
+      const empty = document.createElement("small");
+      empty.textContent = "No emergency responders found within 50 km of this incident.";
+      section.appendChild(empty);
+      return;
+    }
+
+    responders.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "recommendation-item";
+      const type = (item.shelter_type || "responder").replace(/_/g, " ");
+      row.innerHTML = `
+        <span>${escapeHtml(item.name || "Unnamed responder")}</span>
+        <small>${escapeHtml(type)} | ${Number(item.distance_km || 0).toFixed(2)} km | ${escapeHtml(item.district || "-")}, ${escapeHtml(item.state || "-")}</small>
+        <a class="responder-link" href="${escapeHtml(item.navigation_link || "#")}" target="_blank" rel="noopener">Open location</a>
+      `;
+      section.appendChild(row);
+    });
+  } catch (error) {
+    const note = document.createElement("small");
+    note.textContent = `Nearest responders unavailable: ${error.message}`;
     section.appendChild(note);
   }
 }

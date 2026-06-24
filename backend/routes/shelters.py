@@ -1,5 +1,6 @@
 # routes/shelters.py
 import json
+import math
 from pathlib import Path
 
 from flask import request, jsonify
@@ -411,6 +412,19 @@ def _row_sort_key(row):
 
 def _format_responder_type_label(value):
     return (value or "unknown").replace("_", " ").title()
+
+
+def _distance_km(lat1, lon1, lat2, lon2):
+    radius = 6371.0
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    delta_phi = math.radians(lat2 - lat1)
+    delta_lambda = math.radians(lon2 - lon1)
+    a = (
+        math.sin(delta_phi / 2) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
+    )
+    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def _format_missing_responder_message(state_name, facility_type):
@@ -957,6 +971,41 @@ def register_shelter_routes(app):
     def get_responder_types():
         counts = _get_classified_responder_counts_by_type()
         return jsonify([{'type': shelter_type, 'count': count} for shelter_type, count in sorted(counts.items(), key=lambda item: item[1], reverse=True)])
+
+    @app.route('/api/responders/nearest', methods=['GET'])
+    @login_required
+    def get_nearest_responders():
+        try:
+            lat = float(request.args.get('lat'))
+            lon = float(request.args.get('lon'))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'lat and lon query parameters are required'}), 400
+
+        limit = min(12, max(1, int(request.args.get('limit', 6))))
+        max_distance_km = float(request.args.get('max_distance_km', 50))
+
+        rows = []
+        for row in _classified_responder_rows():
+            if row.get("latitude") is None or row.get("longitude") is None:
+                continue
+            try:
+                distance = _distance_km(lat, lon, float(row.get("latitude")), float(row.get("longitude")))
+            except (TypeError, ValueError):
+                continue
+            if distance > max_distance_km:
+                continue
+            item = dict(row)
+            item["distance_km"] = round(distance, 2)
+            item["navigation_link"] = item.get("navigation_link") or f"https://www.google.com/maps?q={float(item['latitude']):.6f},{float(item['longitude']):.6f}"
+            rows.append(item)
+
+        rows.sort(key=lambda item: item["distance_km"])
+        return jsonify({
+            'incident_location': {'latitude': lat, 'longitude': lon},
+            'max_distance_km': max_distance_km,
+            'total': len(rows),
+            'responders': rows[:limit],
+        })
 
     @app.route('/api/responders', methods=['GET'])
     @login_required

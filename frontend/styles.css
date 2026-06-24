@@ -711,6 +711,46 @@ tr.near-capacity {
   color: var(--muted);
 }
 
+.occupancy-update {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  margin-top: 6px;
+}
+
+.occupancy-update label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.occupancy-update input {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.occupancy-update-status {
+  grid-column: 1 / -1;
+}
+
+.responder-link {
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.responder-link:hover {
+  text-decoration: underline;
+}
+
 .recommendation-subsection {
   display: grid;
   gap: 8px;
