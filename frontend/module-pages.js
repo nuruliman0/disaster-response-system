@@ -719,6 +719,7 @@ function renderResourceUtilization(data) {
         <strong>${escapeHtml(row.shelter_name)}</strong>
         <small>${escapeHtml(row.state || "-")}. ${escapeHtml(formatLabel(row.shelter_type || ""))}. Source: ${escapeHtml(row.source || "-")}.</small>
         <small>${formatNumber(row.current_occupancy)} / ${formatNumber(row.capacity)} occupied. ${formatNumber(row.resource_total)} resources tracked.</small>
+        <small>Medical kits: ${formatNumber(row.medical_kit)}. Vehicles: ${formatNumber(row.vehicle)}. Personnel: ${formatNumber(row.personnel)}. Food and water: ${formatNumber(row.food_water)}.</small>
       </div>
       <span class="status-pill ${row.occupancy_rate_percent >= 90 ? "status-high" : row.occupancy_rate_percent >= 60 ? "status-medium" : "status-low"}">${formatPercent(row.occupancy_rate_percent)}</span>
     </article>
