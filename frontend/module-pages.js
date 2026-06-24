@@ -546,6 +546,59 @@ async function loadAlerts() {
   }
 }
 
+function renderTelegramSubscribers(data) {
+  const list = $("telegram-subscriber-list");
+  const status = $("telegram-subscriber-status");
+  const count = $("telegram-recipient-count");
+  if (count) count.textContent = formatNumber(data.recipient_count || 0);
+
+  if (status) {
+    const tokenText = data.token_configured ? "Telegram bot token configured." : "Telegram bot token is not configured on Railway.";
+    const syncText = data.last_synced_at ? ` Last synced ${formatDateTime(data.last_synced_at)}.` : "";
+    const errorText = data.last_sync_error ? ` Sync issue: ${data.last_sync_error}` : "";
+    status.textContent = `${tokenText} ${formatNumber(data.recipient_count || 0)} recipient(s) available.${syncText}${errorText}`;
+  }
+
+  if (!list) return;
+  const recipients = data.recipients || [];
+  if (!recipients.length) {
+    renderEmpty(list, "No Telegram recipients yet. Ask responders to open the bot and press Start, then sync subscribers.");
+    return;
+  }
+
+  list.innerHTML = recipients.map((recipient) => `
+    <article class="record-item compact-record">
+      <div>
+        <strong>${escapeHtml(recipient.name || "Telegram recipient")}</strong>
+        <small>${escapeHtml(recipient.chat_id || "-")}</small>
+      </div>
+    </article>
+  `).join("");
+}
+
+async function loadTelegramSubscribers(sync = false) {
+  const button = $("sync-telegram-subscribers");
+  const status = $("telegram-subscriber-status");
+  try {
+    if (button) {
+      button.disabled = true;
+      button.textContent = sync ? "Syncing..." : "Checking...";
+    }
+    const response = await apiFetch("/api/alerts/telegram/subscribers", {
+      method: sync ? "POST" : "GET",
+    });
+    const data = await response.json();
+    renderTelegramSubscribers(data);
+  } catch (error) {
+    if (status) status.textContent = `Could not load Telegram recipients: ${error.message}`;
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Sync Subscribers";
+    }
+  }
+}
+
 function renderMethodology(data) {
   const models = data.models || {};
   const victim = data.victim_density || {};
@@ -802,6 +855,8 @@ function bootPage() {
     loadIncidents();
   }
   if (state.page === "alerts") {
+    $("sync-telegram-subscribers")?.addEventListener("click", () => loadTelegramSubscribers(true));
+    loadTelegramSubscribers(false);
     loadAlerts();
   }
   if (state.page === "methodology") {

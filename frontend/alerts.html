@@ -42,6 +42,24 @@
         <span class="summary-label">Active Alerts</span>
         <strong id="active-alert-count">-</strong>
       </article>
+      <article class="summary-card">
+        <span class="summary-label">Telegram Recipients</span>
+        <strong id="telegram-recipient-count">-</strong>
+      </article>
+    </section>
+
+    <section class="panel" style="margin-bottom: 18px;">
+      <div class="panel-heading">
+        <div>
+          <h2>Telegram Recipients</h2>
+          <p>Ask responders to press Start in the bot, then sync subscribers here.</p>
+        </div>
+        <button type="button" id="sync-telegram-subscribers" class="ghost-button compact-button">Sync Subscribers</button>
+      </div>
+      <p id="telegram-subscriber-status" class="calculation-note">Checking Telegram recipients...</p>
+      <div id="telegram-subscriber-list" class="record-list compact-list">
+        <div class="empty">Loading subscribers...</div>
+      </div>
     </section>
 
     <section class="panel">

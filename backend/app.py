@@ -11,6 +11,7 @@ from .models.incident import Incident
 from .models.alert import Alert
 from .models.prediction import Prediction
 from .models.risk_data import HistoricalIncident, IndustrialZone, PopulationLayer
+from .models.telegram_subscriber import TelegramBotState, TelegramSubscriber
 from .routes.auth import register_routes
 from .routes.shelters import register_shelter_routes
 from .routes.resources import register_resource_routes

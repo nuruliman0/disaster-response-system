@@ -4,15 +4,13 @@ import os
 import urllib.error
 import urllib.request
 from datetime import datetime
-from pathlib import Path
 
 from flask import jsonify, request
 
 from ..models.alert import Alert
+from ..models.telegram_subscriber import TelegramBotState, TelegramSubscriber
 from ..models.user import db
 from .auth import login_required
-
-TELEGRAM_SUBSCRIBERS_PATH = Path(__file__).resolve().parents[2] / "data" / "telegram_subscribers.json"
 
 
 ALERT_PROFILES = {
@@ -137,22 +135,41 @@ def _configured_chat_ids():
 
 
 def _load_telegram_registry():
-    if not TELEGRAM_SUBSCRIBERS_PATH.exists():
-        return {"offset": None, "subscribers": {}}
-    try:
-        data = json.loads(TELEGRAM_SUBSCRIBERS_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return {"offset": None, "subscribers": {}}
-    if not isinstance(data, dict):
-        return {"offset": None, "subscribers": {}}
-    data.setdefault("offset", None)
-    data.setdefault("subscribers", {})
-    return data
+    state = TelegramBotState.query.filter_by(bot_key="default").first()
+    subscribers = {
+        subscriber.chat_id: subscriber.to_dict()
+        for subscriber in TelegramSubscriber.query.order_by(TelegramSubscriber.name.asc()).all()
+    }
+    return {
+        "offset": state.update_offset if state else None,
+        "last_synced_at": state.last_synced_at.isoformat() if state and state.last_synced_at else None,
+        "last_sync_error": state.last_sync_error if state else None,
+        "subscribers": subscribers,
+    }
 
 
 def _save_telegram_registry(registry):
-    TELEGRAM_SUBSCRIBERS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    TELEGRAM_SUBSCRIBERS_PATH.write_text(json.dumps(registry, indent=2, sort_keys=True), encoding="utf-8")
+    state = TelegramBotState.query.filter_by(bot_key="default").first()
+    if state is None:
+        state = TelegramBotState(bot_key="default")
+        db.session.add(state)
+
+    state.update_offset = registry.get("offset")
+    state.last_sync_error = registry.get("last_sync_error")
+    if registry.get("last_synced_at"):
+        state.last_synced_at = datetime.utcnow()
+
+    for chat_id, data in (registry.get("subscribers") or {}).items():
+        subscriber = TelegramSubscriber.query.filter_by(chat_id=str(chat_id)).first()
+        if subscriber is None:
+            subscriber = TelegramSubscriber(chat_id=str(chat_id))
+            db.session.add(subscriber)
+        subscriber.chat_type = data.get("chat_type") or "unknown"
+        subscriber.name = data.get("name") or data.get("username") or f"Telegram chat {chat_id}"
+        subscriber.username = data.get("username") or ""
+        subscriber.last_seen = datetime.utcnow()
+
+    db.session.commit()
 
 
 def _telegram_recipient_ids(registry):
@@ -359,6 +376,7 @@ def register_alert_routes(app):
         chat_ids = _telegram_recipient_ids(registry)
         return jsonify({
             "mode": "telegram",
+            "token_configured": bool(token),
             "recipient_count": len(chat_ids),
             "configured_recipient_count": len(_configured_chat_ids()),
             "subscriber_count": len(registry.get("subscribers") or {}),
