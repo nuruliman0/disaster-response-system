@@ -548,18 +548,19 @@ async function loadResourceShelterOptions() {
     select.innerHTML = '<option value="">Select shelter...</option>';
 
     if (!shelters.length) {
-      select.innerHTML = '<option value="">No registered shelters match these filters</option>';
-      status.textContent = "No registered shelters match the selected filters.";
+      select.innerHTML = '<option value="">No deployable shelters match these filters</option>';
+      status.textContent = "No deployable shelters match the selected filters.";
       return;
     }
 
     shelters.forEach((shelter) => {
       const option = document.createElement("option");
-      option.value = shelter.id;
-      option.textContent = `${shelter.name} - ${shelter.district || "Not specified"}, ${shelter.state || "Not specified"} (${formatLabel(shelter.shelter_type)})`;
+      option.value = shelter.reference || shelter.id;
+      const scope = shelter.record_scope === "candidate" ? "Dataset candidate" : "Registered";
+      option.textContent = `${shelter.name} - ${shelter.district || "Not specified"}, ${shelter.state || "Not specified"} (${formatLabel(shelter.shelter_type)}; ${scope})`;
       select.appendChild(option);
     });
-    status.textContent = `${shelters.length.toLocaleString()} registered shelter option(s) loaded for resource deployment.`;
+    status.textContent = `${shelters.length.toLocaleString()} deployable shelter option(s) loaded for resource deployment. Dataset candidates will be registered automatically when resources are deployed.`;
   } catch (error) {
     select.innerHTML = '<option value="">Could not load shelters</option>';
     status.textContent = `Could not load deployable shelters: ${error.message}`;
@@ -587,16 +588,16 @@ async function initResourceForm() {
 
   document.getElementById("add-resource-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const shId = document.getElementById("rs-shelter").value;
+    const shelterRef = document.getElementById("rs-shelter").value;
     const type = document.getElementById("rs-type").value;
     const qty  = parseInt(document.getElementById("rs-qty").value, 10);
     const el   = document.getElementById("resource-status");
 
-    if (!shId) { el.textContent = "Please select a shelter."; return; }
+    if (!shelterRef) { el.textContent = "Please select a shelter."; return; }
     try {
       await apiFetch("/api/resources", {
         method: "POST",
-        body: JSON.stringify({ shelter_id: parseInt(shId, 10), resource_type: type, quantity: qty }),
+        body: JSON.stringify({ shelter_ref: shelterRef, resource_type: type, quantity: qty }),
       });
       el.textContent = `${qty} x ${type.replace(/_/g, " ")} deployed.`;
       document.getElementById("rs-qty").value = "";

@@ -851,7 +851,15 @@ async function loadResourceAllocationPrediction(incidentId) {
     summary.textContent = `ML models used: ${(data.ml_models_used || []).join(", ")}. ${Number(data.total_shelters_evaluated || 0).toLocaleString()} shelters evaluated.`;
     section.appendChild(summary);
 
-    (data.recommendations || []).slice(0, 3).forEach((item) => {
+    const recommendations = (data.recommendations || []).slice(0, 3);
+    if (!recommendations.length) {
+      const empty = document.createElement("small");
+      empty.textContent = "No suitable shelters were found within the selected distance. Try a wider incident area or verify the shelter dataset.";
+      section.appendChild(empty);
+      return;
+    }
+
+    recommendations.forEach((item) => {
       const cluster = item.ml_predictions?.resource_cluster || {};
       const occupancy = item.ml_predictions?.occupancy || {};
       const row = document.createElement("div");
