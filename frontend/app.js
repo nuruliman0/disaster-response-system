@@ -821,6 +821,52 @@ async function loadShelterRecommendations(incidentId) {
   } catch (error) {
     elements.predictionRecommendations.textContent = `Shelter recommendations unavailable: ${error.message}`;
   }
+
+  await loadResourceAllocationPrediction(incidentId);
+}
+
+async function loadResourceAllocationPrediction(incidentId) {
+  const incident = state.incidents.find((item) => String(item.id) === String(incidentId));
+  if (!incident || incident.latitude === null || incident.longitude === null) return;
+
+  const section = document.createElement("div");
+  section.className = "recommendation-subsection";
+  section.innerHTML = "<strong>Resource allocation prediction</strong>";
+  elements.predictionRecommendations.appendChild(section);
+
+  try {
+    const response = await apiFetch("/api/predictions/shelter-suitability", {
+      method: "POST",
+      body: JSON.stringify({
+        lat: Number(incident.latitude),
+        lon: Number(incident.longitude),
+        incident_type: incident.incident_type || "general",
+        severity: incident.severity || "medium",
+        max_distance_km: 50,
+        top_n: 5,
+      }),
+    });
+    const data = await response.json();
+    const summary = document.createElement("small");
+    summary.textContent = `ML models used: ${(data.ml_models_used || []).join(", ")}. ${Number(data.total_shelters_evaluated || 0).toLocaleString()} shelters evaluated.`;
+    section.appendChild(summary);
+
+    (data.recommendations || []).slice(0, 3).forEach((item) => {
+      const cluster = item.ml_predictions?.resource_cluster || {};
+      const occupancy = item.ml_predictions?.occupancy || {};
+      const row = document.createElement("div");
+      row.className = "recommendation-item";
+      row.innerHTML = `
+        <span>${escapeHtml(item.shelter_name || "Unnamed shelter")}</span>
+        <small>${Number(item.distance_km || 0).toFixed(2)} km | score ${item.suitability_score} | K-Means cluster ${cluster.cluster_id ?? "-"} of ${cluster.n_clusters ?? "-"} | ${escapeHtml(occupancy.occupancy_level || "-")}</small>
+      `;
+      section.appendChild(row);
+    });
+  } catch (error) {
+    const note = document.createElement("small");
+    note.textContent = `Resource allocation prediction unavailable: ${error.message}`;
+    section.appendChild(note);
+  }
 }
 
 elements.modeInteractive.addEventListener("click", () => setMapMode("interactive"));

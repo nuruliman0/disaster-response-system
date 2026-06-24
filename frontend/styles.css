@@ -711,6 +711,19 @@ tr.near-capacity {
   color: var(--muted);
 }
 
+.recommendation-subsection {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.recommendation-subsection > small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

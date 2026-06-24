@@ -12,10 +12,12 @@ from .schools import _load_district_data
 # Build a quick lookup dict at import time
 _schools_lookup = None
 _shelter_candidate_cache = None
+_responder_candidate_cache = None
 _malaysia_boundary_cache = None
 _malaysia_district_cache = None
 
 OSM_FACILITIES_PATH = Path(__file__).resolve().parents[2] / "datasets" / "raw" / "osm_facilities_raw.geojson"
+HOTOSM_FACILITIES_PATH = Path(__file__).resolve().parents[2] / "datasets" / "raw" / "hotosm_health_facilities.geojson"
 OSM_SHELTER_CANDIDATES_PATH = Path(__file__).resolve().parents[2] / "datasets" / "raw" / "osm_shelter_candidates_raw.geojson"
 MALAYSIA_DISTRICT_PATH = Path(__file__).resolve().parents[2] / "datasets" / "raw" / "malaysia.district.geojson"
 
@@ -272,7 +274,73 @@ def _classified_responder_rows(query=None):
         row["state"] = _normalise_state_name(admin.get("state") or row.get("state"))
         row["district"] = _normalise_district_name(admin.get("district") or row.get("district"))
         rows.append(row)
+    rows.extend(_load_responder_candidates())
     return rows
+
+
+def _load_responder_candidates():
+    global _responder_candidate_cache
+    if _responder_candidate_cache is not None:
+        return _responder_candidate_cache
+
+    candidates = []
+    seen_candidate_ids = set()
+    for path in [HOTOSM_FACILITIES_PATH, OSM_FACILITIES_PATH]:
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+
+        for feature in data.get("features", []):
+            properties = feature.get("properties", {}) or {}
+            shelter_type = (properties.get("shelter_category") or properties.get("amenity") or properties.get("healthcare") or "").strip().lower()
+            if shelter_type == "police":
+                shelter_type = "police_station"
+            if shelter_type not in RESPONDER_TYPES:
+                continue
+
+            lat = properties.get("lat")
+            lng = properties.get("lon")
+            if lat in (None, "") or lng in (None, ""):
+                coordinates = ((feature.get("geometry") or {}).get("coordinates") or [])
+                if len(coordinates) >= 2:
+                    lng, lat = coordinates[0], coordinates[1]
+            if lat in (None, "") or lng in (None, ""):
+                continue
+            if not _is_malaysia_record(lat, lng, properties.get("state")):
+                continue
+
+            candidate_id = f"{path.name}:{properties.get('osm_id') or properties.get('name') or f'{lat},{lng}'}"
+            if candidate_id in seen_candidate_ids:
+                continue
+            seen_candidate_ids.add(candidate_id)
+
+            admin = _locate_malaysia_admin(lat, lng) or {}
+            state = _normalise_state_name(admin.get("state") or properties.get("state"))
+            district = _normalise_district_name(admin.get("district") or properties.get("district") or properties.get("city"))
+            name = (properties.get("name") or properties.get("name_en") or _format_responder_type_label(shelter_type)).strip()
+
+            candidates.append({
+                "id": None,
+                "candidate_id": candidate_id,
+                "name": name,
+                "address": properties.get("address") or "",
+                "latitude": float(lat),
+                "longitude": float(lng),
+                "shelter_type": shelter_type,
+                "category": _format_responder_type_label(shelter_type),
+                "contact_phone": properties.get("phone") or "",
+                "state": state,
+                "district": district,
+                "source": properties.get("data_source") or "OSM/HOTOSM responder candidate",
+                "record_scope": "responder_candidate",
+                "navigation_link": f"https://www.google.com/maps?q={float(lat):.6f},{float(lng):.6f}",
+            })
+
+    _responder_candidate_cache = candidates
+    return candidates
 
 
 def _filter_responder_rows(rows, state_f="", district_f="", type_f="", search_f=""):
@@ -350,8 +418,11 @@ def _format_missing_responder_message(state_name, facility_type):
 
 
 def _get_classified_responder_counts_by_state(category_filter="", search_f=""):
-    q = _apply_responder_category_query(_responder_query(), category_filter)
-    rows = _filter_responder_rows(_classified_responder_rows(q), search_f=search_f)
+    rows = _classified_responder_rows()
+    mapped_types = _responder_category_types(category_filter) if category_filter else []
+    if mapped_types:
+        rows = [row for row in rows if row.get("shelter_type") in mapped_types]
+    rows = _filter_responder_rows(rows, search_f=search_f)
     counts = {}
     for row in rows:
         state_name = row.get("state") or "Unknown"
@@ -360,8 +431,11 @@ def _get_classified_responder_counts_by_state(category_filter="", search_f=""):
 
 
 def _get_classified_responder_counts_by_district(state_filter="", category_filter="", search_f=""):
-    q = _apply_responder_category_query(_responder_query(), category_filter)
-    rows = _filter_responder_rows(_classified_responder_rows(q), state_f=state_filter, search_f=search_f)
+    rows = _classified_responder_rows()
+    mapped_types = _responder_category_types(category_filter) if category_filter else []
+    if mapped_types:
+        rows = [row for row in rows if row.get("shelter_type") in mapped_types]
+    rows = _filter_responder_rows(rows, state_f=state_filter, search_f=search_f)
     counts = {}
     for row in rows:
         district = row.get("district") or "Unknown"
@@ -408,8 +482,10 @@ def _get_classified_responder_summary():
 
 
 def _get_classified_responder_page(category_filter="", state_f="", district_f="", type_f="", search_f="", page=1, per_page=50):
-    q = _apply_responder_db_filters(_responder_query(), category_filter=category_filter, type_f=type_f, search_f=search_f)
-    rows = _classified_responder_rows(q)
+    rows = _classified_responder_rows()
+    mapped_types = _responder_category_types(category_filter) if category_filter else []
+    if mapped_types:
+        rows = [row for row in rows if row.get("shelter_type") in mapped_types]
     rows = _filter_responder_rows(rows, state_f=state_f, district_f=district_f, type_f=type_f, search_f=search_f)
     rows = sorted(rows, key=_row_sort_key)
     total = len(rows)

@@ -86,6 +86,19 @@ def estimate_occupancy_level(predicted_victims):
     return "available"
 
 
+def haversine_km(lat1, lon1, lat2, lon2):
+    radius = 6371.0
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    delta_phi = math.radians(lat2 - lat1)
+    delta_lambda = math.radians(lon2 - lon1)
+    a = (
+        math.sin(delta_phi / 2) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
+    )
+    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
 def calculate_victim_prediction(incident, payload):
     profile = get_incident_profile(incident.incident_type)
     radius_km = float(payload.get("radius_km") or profile["radius_km"])
@@ -396,33 +409,53 @@ def _register_ml_routes(app):
             'severity': severity,
         }
 
-        # Get shelters from DB
-        shelters_db = Shelter.query.all()
-        if not shelters_db:
-            return jsonify({'error': 'No shelters in database. Load shelter data first.'}), 400
+        shelters_db = Shelter.query.filter(Shelter.shelter_type.in_(SHELTER_TYPES)).all()
+        shelter_rows = []
+        for shelter in shelters_db:
+            row = shelter.to_dict()
+            row["id"] = shelter.id
+            row["record_scope"] = "registered"
+            shelter_rows.append(row)
+        shelter_rows.extend(_load_shelter_candidates())
+
+        if not shelter_rows:
+            return jsonify({'error': 'No shelter records available. Load or verify shelter data first.'}), 400
+
+        nearby_rows = []
+        for row in shelter_rows:
+            if row.get("latitude") is None or row.get("longitude") is None:
+                continue
+            try:
+                distance_km = haversine_km(lat, lon, float(row.get("latitude")), float(row.get("longitude")))
+            except (TypeError, ValueError):
+                continue
+            if distance_km <= max_dist:
+                row["_distance_km"] = distance_km
+                nearby_rows.append(row)
+
+        nearby_rows = sorted(nearby_rows, key=lambda item: item.get("_distance_km", 999999))[:300]
 
         results = []
-        for s in shelters_db:
-            if s.latitude is None or s.longitude is None:
-                continue
+        for row in nearby_rows:
             shelter_dict = {
-                **s.to_dict(),
-                'lat': float(s.latitude),
-                'lon': float(s.longitude),
-                'shelter_category': getattr(s, 'shelter_type', 'unknown'),
+                **row,
+                'lat': float(row.get("latitude")),
+                'lon': float(row.get("longitude")),
+                'shelter_category': row.get("shelter_type", "unknown"),
             }
             try:
                 scored = score_shelter_suitability(shelter_dict, incident_payload)
                 if scored['distance_km'] <= max_dist:
                     results.append({
-                        'shelter_id':        s.id,
-                        'shelter_name':      s.name,
-                        'shelter_type':      getattr(s, 'shelter_type', ''),
-                        'address':           getattr(s, 'address', ''),
-                        'lat':               float(s.latitude),
-                        'lon':               float(s.longitude),
-                        'capacity':          getattr(s, 'capacity', None),
-                        'current_occupancy': getattr(s, 'current_occupancy', 0),
+                        'shelter_id':        row.get("id"),
+                        'shelter_name':      row.get("name"),
+                        'shelter_type':      row.get("shelter_type", ""),
+                        'record_scope':      row.get("record_scope", "candidate"),
+                        'address':           row.get("address", ""),
+                        'lat':               float(row.get("latitude")),
+                        'lon':               float(row.get("longitude")),
+                        'capacity':          row.get("capacity"),
+                        'current_occupancy': row.get("current_occupancy", 0),
                         **scored,
                     })
             except Exception as exc:
