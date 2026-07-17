@@ -10,7 +10,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   >
-  <link rel="stylesheet" href="/frontend/styles.css?v=20260717clean">
+  <link rel="stylesheet" href="/frontend/styles.css?v=20260717mapclean">
 </head>
 <body>
   <main class="page-shell">
@@ -94,7 +94,7 @@
             <span class="toolbar-label">View</span>
             <div class="segmented-control">
               <button type="button" id="mode-interactive" class="accent-button">Interactive</button>
-              <button type="button" id="mode-image" class="ghost-button">Image Preview</button>
+              <button type="button" id="mode-image" class="ghost-button">Preview</button>
             </div>
           </div>
           <div class="toolbar-group toolbar-risk">
@@ -109,10 +109,10 @@
           <div class="toolbar-group">
             <span class="toolbar-label">Map Tools</span>
             <div class="button-row compact-actions">
-              <button type="button" id="toggle-heatmap" class="accent-button">Heatmap On</button>
-              <button type="button" id="zoom-in">Zoom In</button>
-              <button type="button" id="zoom-out">Zoom Out</button>
-              <button type="button" id="reset-view">Reset View</button>
+              <button type="button" id="toggle-heatmap" class="accent-button" aria-pressed="true">Heatmap</button>
+              <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+              <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">-</button>
+              <button type="button" id="reset-view" title="Reset map view">Reset</button>
             </div>
           </div>
         </div>
@@ -224,6 +224,6 @@
     crossorigin=""
   ></script>
   <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-  <script src="/frontend/app.js?v=20260717clean"></script>
+  <script src="/frontend/app.js?v=20260717mapclean"></script>
 </body>
 </html>

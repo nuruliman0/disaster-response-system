@@ -323,13 +323,8 @@ function renderInteractiveMap(geojson, place) {
   }
 
   if (state.mapMode === "interactive") {
-    elements.imagePlaceholder.textContent = `Interactive map loaded for ${place}. Click an area to zoom in. Click again to zoom out.`;
-    elements.imagePlaceholder.style.display = "grid";
-    elements.imagePlaceholder.style.pointerEvents = "none";
-    window.setTimeout(() => {
-      elements.imagePlaceholder.style.display = "none";
-      elements.imagePlaceholder.style.pointerEvents = "auto";
-    }, 2400);
+    elements.imagePlaceholder.style.display = "none";
+    elements.imagePlaceholder.style.pointerEvents = "auto";
   }
 
   renderRiskOverlays();
@@ -459,7 +454,8 @@ function renderRiskOverlays() {
 
 function toggleHeatmap() {
   state.heatmapEnabled = !state.heatmapEnabled;
-  elements.toggleHeatmap.textContent = state.heatmapEnabled ? "Heatmap On" : "Heatmap Off";
+  elements.toggleHeatmap.textContent = state.heatmapEnabled ? "Heatmap" : "No Heat";
+  elements.toggleHeatmap.setAttribute("aria-pressed", String(state.heatmapEnabled));
   elements.toggleHeatmap.classList.toggle("ghost-button", !state.heatmapEnabled);
   elements.toggleHeatmap.classList.toggle("accent-button", state.heatmapEnabled);
   renderRiskOverlays();
