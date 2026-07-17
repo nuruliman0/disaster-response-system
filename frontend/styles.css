@@ -653,7 +653,8 @@ tr.near-capacity {
 }
 
 .zone-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -661,7 +662,9 @@ tr.near-capacity {
 
 .zone-item span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .risk-badge {
@@ -671,6 +674,7 @@ tr.near-capacity {
   border-radius: var(--radius-sm);
   text-align: center;
   font-size: 0.72rem;
+  line-height: 1.2;
   color: #0f5132;
   background: #dff3e8;
   border: 1px solid #b9e1ca;
@@ -1200,7 +1204,24 @@ tr.near-capacity {
   }
 
   .zone-list {
-    max-height: 380px;
+    max-height: 340px;
+    gap: 8px;
+    padding-right: 0;
+  }
+
+  .zone-list li {
+    padding: 11px;
+  }
+
+  .zone-item {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .zone-item .risk-badge {
+    width: 100%;
+    min-width: 0;
   }
 
   .record-item {
