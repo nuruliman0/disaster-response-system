@@ -1,6 +1,7 @@
 # routes/shelters.py
 import json
 import math
+import re
 from pathlib import Path
 
 from flask import request, jsonify
@@ -104,6 +105,13 @@ STATE_CODE_NAMES = {
     "LBN": "Labuan",
     "PJY": "Putrajaya",
 }
+
+LATIN_NAME_PATTERN = re.compile(r"[A-Za-z]")
+
+
+def _has_readable_facility_name(name):
+    """Keep Latin and mixed-script names; reject missing or non-Latin-only names."""
+    return bool(LATIN_NAME_PATTERN.search(str(name or "").strip()))
 
 def _get_schools_lookup():
     global _schools_lookup
@@ -270,10 +278,14 @@ def _classified_responder_rows(query=None):
     for responder in query.all():
         if not _is_malaysia_record(responder.latitude, responder.longitude, responder.state):
             continue
+        if not _has_readable_facility_name(responder.name):
+            continue
         row = _responder_to_dict(responder)
-        admin = _locate_malaysia_admin(responder.latitude, responder.longitude) or {}
-        row["state"] = _normalise_state_name(admin.get("state") or row.get("state"))
-        row["district"] = _normalise_district_name(admin.get("district") or row.get("district"))
+        admin = _locate_malaysia_admin(responder.latitude, responder.longitude)
+        if not admin or not admin.get("state") or not admin.get("district"):
+            continue
+        row["state"] = _normalise_state_name(admin["state"])
+        row["district"] = _normalise_district_name(admin["district"])
         rows.append(row)
     rows.extend(_load_responder_candidates())
     return rows
@@ -318,10 +330,14 @@ def _load_responder_candidates():
                 continue
             seen_candidate_ids.add(candidate_id)
 
-            admin = _locate_malaysia_admin(lat, lng) or {}
-            state = _normalise_state_name(admin.get("state") or properties.get("state"))
-            district = _normalise_district_name(admin.get("district") or properties.get("district") or properties.get("city"))
-            name = (properties.get("name") or properties.get("name_en") or _format_responder_type_label(shelter_type)).strip()
+            admin = _locate_malaysia_admin(lat, lng)
+            if not admin or not admin.get("state") or not admin.get("district"):
+                continue
+            state = _normalise_state_name(admin["state"])
+            district = _normalise_district_name(admin["district"])
+            name = (properties.get("name_en") or properties.get("name") or "").strip()
+            if not _has_readable_facility_name(name):
+                continue
 
             candidates.append({
                 "id": None,
@@ -552,8 +568,12 @@ def _load_shelter_candidates():
                 continue
             seen_candidate_ids.add(candidate_id)
 
-            admin = _locate_malaysia_admin(lat, lng) or {}
-            name = (properties.get("name") or category.split(" - ")[0]).strip()
+            admin = _locate_malaysia_admin(lat, lng)
+            if not admin or not admin.get("state") or not admin.get("district"):
+                continue
+            name = (properties.get("name_en") or properties.get("name") or "").strip()
+            if not _has_readable_facility_name(name):
+                continue
             capacity = int(properties.get("capacity") or SHELTER_CAPACITY_ESTIMATES.get(shelter_type, 300))
             candidates.append({
                 "id": None,
@@ -579,8 +599,8 @@ def _load_shelter_candidates():
                 "contact_phone": properties.get("phone") or "",
                 "contact_email": "",
                 "manager_name": "",
-                "state": admin.get("state") or properties.get("state") or "Not specified",
-                "district": admin.get("district") or properties.get("district") or properties.get("city") or "Not specified",
+                "state": _normalise_state_name(admin["state"]),
+                "district": _normalise_district_name(admin["district"]),
                 "source": "OSM Shelter Candidate",
                 "created_at": None,
                 "updated_at": None,
@@ -618,6 +638,25 @@ def _format_shelter(shelter):
         row["category"] = row.get("category") or "Public Hall - Primary Shelter"
     row["capacity_basis"] = "Registered database value"
     return row
+
+
+def _classified_shelter_rows():
+    rows = []
+    for shelter in _shelter_query().all():
+        if not _has_readable_facility_name(shelter.name):
+            continue
+        admin = _locate_malaysia_admin(shelter.latitude, shelter.longitude)
+        if not admin or not admin.get("state") or not admin.get("district"):
+            continue
+        row = _format_shelter(shelter)
+        row["state"] = _normalise_state_name(admin["state"])
+        row["district"] = _normalise_district_name(admin["district"])
+        rows.append(row)
+    return rows
+
+
+def _all_classified_shelter_rows():
+    return _classified_shelter_rows() + _load_shelter_candidates()
 
 
 def _filter_rows(rows, state_f="", district_f="", type_f="", search_f="", category_filter=""):
@@ -707,7 +746,7 @@ def register_shelter_routes(app):
         category_filter = request.args.get('category', '').strip()
         search_f = request.args.get('search', '').strip()
         rows = _filter_rows(
-            [_format_shelter(s) for s in _shelter_query().all()] + _load_shelter_candidates(),
+            _all_classified_shelter_rows(),
             search_f=search_f,
             category_filter=category_filter,
         )
@@ -727,7 +766,7 @@ def register_shelter_routes(app):
         category_filter = request.args.get('category', '').strip()
         search_f = request.args.get('search', '').strip()
         rows = _filter_rows(
-            [_format_shelter(s) for s in _shelter_query().all()] + _load_shelter_candidates(),
+            _all_classified_shelter_rows(),
             state_f=state_filter,
             search_f=search_f,
             category_filter=category_filter,
@@ -743,7 +782,7 @@ def register_shelter_routes(app):
     def get_shelter_types():
         """Return all unique shelter_type values with counts."""
         counts = {}
-        for row in [_format_shelter(s) for s in _shelter_query().all()] + _load_shelter_candidates():
+        for row in _all_classified_shelter_rows():
             shelter_type = row.get("shelter_type") or "unknown"
             counts[shelter_type] = counts.get(shelter_type, 0) + 1
         return jsonify([{'type': shelter_type, 'count': count} for shelter_type, count in sorted(counts.items(), key=lambda item: item[1], reverse=True)])
@@ -784,7 +823,7 @@ def register_shelter_routes(app):
           page=1   (1-indexed, default 1)
           per_page=50 (default 50, max 200)
         """
-        rows = [_format_shelter(shelter) for shelter in _shelter_query().all()] + _load_shelter_candidates()
+        rows = _all_classified_shelter_rows()
 
         # Parse category filter
         category_filter = request.args.get('category', '').strip()
@@ -814,23 +853,25 @@ def register_shelter_routes(app):
     def get_shelters_summary():
         from ..models.resource import Resource
         shelter_objects = _shelter_query().all()
-        shelters = [_format_shelter(shelter) for shelter in shelter_objects]
+        shelters = _classified_shelter_rows()
         candidates = _load_shelter_candidates()
         all_rows = shelters + candidates
         total_capacity  = sum(row.get("capacity") or 0 for row in all_rows)
-        total_occupancy = sum(s.current_occupancy or 0 for s in shelter_objects)
+        visible_shelter_ids = {row["id"] for row in shelters}
+        visible_shelter_objects = [s for s in shelter_objects if s.id in visible_shelter_ids]
+        total_occupancy = sum(s.current_occupancy or 0 for s in visible_shelter_objects)
 
         critical_shelters = 0
         available_shelters = 0
 
-        for s in shelter_objects:
+        for s in visible_shelter_objects:
             occupancy_rate = ((s.current_occupancy or 0) / s.capacity) if s.capacity and s.capacity > 0 else 0
             if occupancy_rate >= 0.9:
                 critical_shelters += 1
             else:
                 available_shelters += 1
 
-        shelter_ids = [s.id for s in shelter_objects]
+        shelter_ids = [s.id for s in visible_shelter_objects]
         total_resources = Resource.query.filter(Resource.shelter_id.in_(shelter_ids)).count() if shelter_ids else 0
 
         return jsonify({

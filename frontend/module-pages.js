@@ -442,20 +442,37 @@ async function loadIncidents() {
       return;
     }
 
-    list.innerHTML = incidents.map((incident) => `
+    list.innerHTML = incidents.map((incident) => {
+      const nearbyCount = Number(incident.nearby_shelter_count || 0);
+      const nearbyOccupancy = Number(incident.nearby_shelter_occupancy || 0);
+      const nearbyCapacity = Number(incident.nearby_shelter_capacity || 0);
+      const occupancyRate = nearbyCapacity > 0 ? (nearbyOccupancy / nearbyCapacity) * 100 : 0;
+      const occupancyClass = nearbyCapacity === 0
+        ? "status-neutral"
+        : occupancyRate >= 90
+          ? "status-high"
+          : occupancyRate >= 60
+            ? "status-medium"
+            : "status-low";
+      const shelterLabel = nearbyCount === 1 ? "shelter" : "shelters";
+
+      return `
       <article class="record-item">
         <div>
           <strong>${escapeHtml(formatIncidentTitle(incident.incident_type))}</strong>
           <small>${escapeHtml(incident.location_name || "Unknown location")}. Reported ${escapeHtml(formatDateTime(incident.reported_at))}.</small>
           <small>${escapeHtml(incident.description || "No description")}</small>
+          <small>Nearby shelter occupancy within ${formatNumber(incident.nearby_shelter_radius_km || 30)} km: ${formatNumber(nearbyOccupancy)} / ${formatNumber(nearbyCapacity)} across ${formatNumber(nearbyCount)} ${shelterLabel}.</small>
         </div>
         <div class="record-actions">
           <span class="status-pill ${statusClass(incident.severity)}">${escapeHtml(formatLabel(incident.severity || "medium"))}</span>
           <span class="status-pill status-neutral">${formatNumber(incident.victim_count)} victims</span>
+          <span class="status-pill ${occupancyClass}">${formatNumber(nearbyOccupancy)} / ${formatNumber(nearbyCapacity)} occupied</span>
           <button type="button" class="ghost-button compact-button" data-delete-incident-id="${incident.id}">Delete</button>
         </div>
       </article>
-    `).join("");
+    `;
+    }).join("");
 
     list.querySelectorAll("[data-delete-incident-id]").forEach((button) => {
       button.addEventListener("click", () => deleteIncident(button.dataset.deleteIncidentId));
@@ -796,6 +813,38 @@ async function loadReports() {
   ]);
 }
 
+async function loadReportStateOptions() {
+  const select = $("report-state");
+  if (!select) return;
+
+  const selectedState = select.value;
+  select.disabled = true;
+  select.innerHTML = '<option value="">Loading states...</option>';
+
+  try {
+    const response = await apiFetch("/api/shelters/states");
+    const states = await response.json();
+    select.innerHTML = '<option value="">All facility states</option>';
+
+    states.forEach(({ state: stateName, count }) => {
+      if (!stateName || stateName === "Not specified") return;
+      const option = document.createElement("option");
+      option.value = stateName;
+      option.textContent = `${stateName} (${formatNumber(count)})`;
+      select.appendChild(option);
+    });
+
+    if (selectedState && [...select.options].some((option) => option.value === selectedState)) {
+      select.value = selectedState;
+    }
+  } catch (error) {
+    select.innerHTML = '<option value="">All facility states</option>';
+    console.warn("Could not load report states:", error);
+  } finally {
+    select.disabled = false;
+  }
+}
+
 async function loadReportPanel(url, renderer, fallbackElement) {
   try {
     const response = await apiFetch(url);
@@ -875,7 +924,7 @@ function bootPage() {
     document.querySelectorAll("[data-export-pdf]").forEach((button) => {
       button.addEventListener("click", () => exportReport(button.dataset.exportPdf, "pdf"));
     });
-    loadReports();
+    loadReportStateOptions().then(loadReports);
   }
 }
 

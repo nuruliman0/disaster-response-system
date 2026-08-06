@@ -2,19 +2,41 @@
 set -euo pipefail
 
 BASE_URL="${1:-http://127.0.0.1:5000}"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/drs-demo-smoke.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "Running API smoke checks against $BASE_URL"
+
+request_json() {
+  local path="$1"
+  local output="$2"
+  local status
+
+  status="$(curl -sS -o "$output" -w '%{http_code}' "$BASE_URL$path" -H "$AUTH_HEADER")"
+  if [[ "$status" != "200" ]]; then
+    echo "$path failed with HTTP $status"
+    cat "$output"
+    exit 1
+  fi
+}
+
+HEALTH_STATUS="$(curl -sS -o "$TMP_DIR/health.json" -w '%{http_code}' "$BASE_URL/api/health")"
+if [[ "$HEALTH_STATUS" != "200" ]]; then
+  echo "Health check failed with HTTP $HEALTH_STATUS"
+  cat "$TMP_DIR/health.json"
+  exit 1
+fi
+echo "Health: OK"
 
 LOGIN_RESPONSE="$(curl -sS -X POST "$BASE_URL/api/login" \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin123"}')"
 
-TOKEN="$(python3 - <<'PY'
+TOKEN="$(printf '%s' "$LOGIN_RESPONSE" | python3 -c '
 import json,sys
 data=json.loads(sys.stdin.read())
 print(data.get("token",""))
-PY
-<<< "$LOGIN_RESPONSE")"
+')"
 
 if [[ -z "$TOKEN" ]]; then
   echo "Login failed."
@@ -26,29 +48,40 @@ echo "Login: OK"
 
 AUTH_HEADER="Authorization: Bearer $TOKEN"
 
-curl -sS "$BASE_URL/api/shelters" -H "$AUTH_HEADER" > /tmp/demo_shelters.json
-curl -sS "$BASE_URL/api/resources" -H "$AUTH_HEADER" > /tmp/demo_resources.json
-curl -sS "$BASE_URL/api/incidents" -H "$AUTH_HEADER" > /tmp/demo_incidents.json
-curl -sS "$BASE_URL/api/alerts" -H "$AUTH_HEADER" > /tmp/demo_alerts.json
-curl -sS "$BASE_URL/api/industrial-zones/catalog" -H "$AUTH_HEADER" > /tmp/demo_catalog.json
+request_json "/api/shelters" "$TMP_DIR/shelters.json"
+request_json "/api/resources" "$TMP_DIR/resources.json"
+request_json "/api/incidents" "$TMP_DIR/incidents.json"
+request_json "/api/alerts" "$TMP_DIR/alerts.json"
+request_json "/api/industrial-zones/catalog" "$TMP_DIR/catalog.json"
 
-python3 - <<'PY'
+SMOKE_TMP_DIR="$TMP_DIR" python3 - <<'PY'
 import json
+import os
 from pathlib import Path
 
-def load(path):
-    return json.loads(Path(path).read_text())
+root = Path(os.environ["SMOKE_TMP_DIR"])
 
-shelters = load("/tmp/demo_shelters.json")
-resources = load("/tmp/demo_resources.json")
-incidents = load("/tmp/demo_incidents.json")
-alerts = load("/tmp/demo_alerts.json")
-catalog = load("/tmp/demo_catalog.json")
+def load(name):
+    return json.loads((root / name).read_text())
 
-print(f"Shelters: {len(shelters)}")
-print(f"Resources: {len(resources)}")
-print(f"Incidents: {len(incidents)}")
-print(f"Alerts: {len(alerts)}")
+def count_records(payload):
+    if isinstance(payload, list):
+        return len(payload)
+    for key in ("shelters", "resources", "incidents", "alerts", "items"):
+        if isinstance(payload.get(key), list):
+            return len(payload[key])
+    return 0
+
+shelters = load("shelters.json")
+resources = load("resources.json")
+incidents = load("incidents.json")
+alerts = load("alerts.json")
+catalog = load("catalog.json")
+
+print(f"Shelters: {count_records(shelters)}")
+print(f"Resources: {count_records(resources)}")
+print(f"Incidents: {count_records(incidents)}")
+print(f"Alerts: {count_records(alerts)}")
 print(f"GIS Coverage: {catalog.get('ready_count', 0)} / {catalog.get('total_count', 0)} regions ready")
 PY
 

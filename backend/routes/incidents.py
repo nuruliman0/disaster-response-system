@@ -1,4 +1,6 @@
 # routes/incidents.py
+import math
+
 from flask import request, jsonify
 from ..models.user import db
 from ..models.incident import Incident
@@ -7,6 +9,55 @@ from ..models.prediction import Prediction
 from datetime import datetime
 from .auth import login_required
 from .alerts import send_alert_for_alert
+from .shelters import _classified_shelter_rows
+
+
+NEARBY_SHELTER_RADIUS_KM = 30
+
+
+def _distance_km(lat1, lon1, lat2, lon2):
+    radius = 6371.0
+    phi1 = math.radians(float(lat1))
+    phi2 = math.radians(float(lat2))
+    delta_phi = math.radians(float(lat2) - float(lat1))
+    delta_lambda = math.radians(float(lon2) - float(lon1))
+    value = (
+        math.sin(delta_phi / 2) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
+    )
+    return radius * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value))
+
+
+def _nearby_shelter_occupancy(incident, shelters):
+    summary = {
+        "nearby_shelter_radius_km": NEARBY_SHELTER_RADIUS_KM,
+        "nearby_shelter_count": 0,
+        "nearby_shelter_occupancy": 0,
+        "nearby_shelter_capacity": 0,
+    }
+    if incident.latitude is None or incident.longitude is None:
+        return summary
+
+    nearby = []
+    for shelter in shelters:
+        if shelter.get("latitude") is None or shelter.get("longitude") is None:
+            continue
+        try:
+            distance = _distance_km(
+                incident.latitude,
+                incident.longitude,
+                shelter["latitude"],
+                shelter["longitude"],
+            )
+        except (TypeError, ValueError):
+            continue
+        if distance <= NEARBY_SHELTER_RADIUS_KM:
+            nearby.append(shelter)
+
+    summary["nearby_shelter_count"] = len(nearby)
+    summary["nearby_shelter_occupancy"] = sum(int(row.get("current_occupancy") or 0) for row in nearby)
+    summary["nearby_shelter_capacity"] = sum(int(row.get("capacity") or 0) for row in nearby)
+    return summary
 
 def register_incident_routes(app):
     
@@ -14,7 +65,13 @@ def register_incident_routes(app):
     @login_required
     def get_incidents():
         incidents = Incident.query.order_by(Incident.reported_at.desc()).all()
-        return jsonify([i.to_dict() for i in incidents])
+        shelters = _classified_shelter_rows()
+        rows = []
+        for incident in incidents:
+            row = incident.to_dict()
+            row.update(_nearby_shelter_occupancy(incident, shelters))
+            rows.append(row)
+        return jsonify(rows)
     
     @app.route('/api/incidents/<int:incident_id>', methods=['GET'])
     @login_required

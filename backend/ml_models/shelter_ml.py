@@ -9,6 +9,7 @@ Models:
   - Random Forest       → victim density prediction (regression)
   - Logistic Regression → shelter occupancy classification
   - K-Means             → resource allocation cluster assignment
+  Appendix A
 """
 
 import json
@@ -132,16 +133,7 @@ def predict_resource_cluster(lat: float, lon: float,
 
 
 def score_shelter_suitability(shelter: dict, incident: dict) -> dict:
-    """
-    Full suitability scoring for one shelter given an incident.
 
-    Args:
-        shelter: dict with lat, lon, shelter_category, capacity, current_occupancy, etc.
-        incident: dict with lat, lon, incident_type, severity, radius_km
-
-    Returns:
-        Comprehensive suitability dict including ML predictions + distance + composite score.
-    """
     from math import radians, cos, sin, asin, sqrt
 
     # ── Distance ──────────────────────────────────────────────────────────────
