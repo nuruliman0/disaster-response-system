@@ -10,6 +10,9 @@ backend/data/*
 !backend/data/plots/industrial_zones_map*.png
 backend/cache/
 tmp/
+output/
+outputs/
+Icon*
 .DS_Store
 frontend/.DS_Store
 data/telegram_subscribers.json

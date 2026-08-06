@@ -34,6 +34,7 @@ def _nearby_shelter_occupancy(incident, shelters):
         "nearby_shelter_count": 0,
         "nearby_shelter_occupancy": 0,
         "nearby_shelter_capacity": 0,
+        "nearby_shelters": [],
     }
     if incident.latitude is None or incident.longitude is None:
         return summary
@@ -52,11 +53,22 @@ def _nearby_shelter_occupancy(incident, shelters):
         except (TypeError, ValueError):
             continue
         if distance <= NEARBY_SHELTER_RADIUS_KM:
-            nearby.append(shelter)
+            nearby.append({
+                "id": shelter.get("id"),
+                "name": shelter.get("name") or "Unnamed shelter",
+                "state": shelter.get("state") or "",
+                "district": shelter.get("district") or "",
+                "current_occupancy": int(shelter.get("current_occupancy") or 0),
+                "capacity": int(shelter.get("capacity") or 0),
+                "distance_km": round(distance, 1),
+            })
+
+    nearby.sort(key=lambda row: (row["current_occupancy"] <= 0, row["distance_km"], row["name"]))
 
     summary["nearby_shelter_count"] = len(nearby)
     summary["nearby_shelter_occupancy"] = sum(int(row.get("current_occupancy") or 0) for row in nearby)
     summary["nearby_shelter_capacity"] = sum(int(row.get("capacity") or 0) for row in nearby)
+    summary["nearby_shelters"] = nearby
     return summary
 
 def register_incident_routes(app):
@@ -79,7 +91,9 @@ def register_incident_routes(app):
         incident = Incident.query.get(incident_id)
         if not incident:
             return jsonify({'error': 'Incident not found'}), 404
-        return jsonify(incident.to_dict())
+        row = incident.to_dict()
+        row.update(_nearby_shelter_occupancy(incident, _classified_shelter_rows()))
+        return jsonify(row)
     
     @app.route('/api/incidents', methods=['POST'])
     @login_required

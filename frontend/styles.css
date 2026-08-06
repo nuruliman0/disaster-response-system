@@ -858,6 +858,41 @@ tr.near-capacity {
   justify-content: flex-end;
 }
 
+.incident-shelter-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+}
+
+.incident-shelter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.incident-shelter-row strong {
+  font-size: 0.82rem;
+}
+
+.incident-shelter-row small {
+  margin-top: 2px;
+  font-size: 0.72rem;
+}
+
+.incident-shelter-empty,
+.incident-shelter-more {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
 .alert-actions {
   align-items: flex-end;
   flex-direction: column;
@@ -1012,6 +1047,11 @@ tr.near-capacity {
 
   .record-item,
   .record-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .incident-shelter-row {
     align-items: stretch;
     flex-direction: column;
   }

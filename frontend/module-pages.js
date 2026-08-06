@@ -455,6 +455,33 @@ async function loadIncidents() {
             ? "status-medium"
             : "status-low";
       const shelterLabel = nearbyCount === 1 ? "shelter" : "shelters";
+      const nearbyShelters = Array.isArray(incident.nearby_shelters) ? incident.nearby_shelters : [];
+      const visibleShelters = nearbyShelters.slice(0, 6);
+      const shelterRows = visibleShelters.length
+        ? visibleShelters.map((shelter) => {
+            const capacity = Number(shelter.capacity || 0);
+            const occupancy = Number(shelter.current_occupancy || 0);
+            const rate = capacity > 0 ? (occupancy / capacity) * 100 : 0;
+            const itemClass = capacity === 0
+              ? "status-neutral"
+              : rate >= 90
+                ? "status-high"
+                : rate >= 60
+                  ? "status-medium"
+                  : "status-low";
+            const location = [shelter.district, shelter.state].filter(Boolean).join(", ");
+            return `
+              <div class="incident-shelter-row">
+                <div>
+                  <strong>${escapeHtml(shelter.name || "Unnamed shelter")}</strong>
+                  <small>${escapeHtml(location || "Verified location")} &middot; ${formatNumber(shelter.distance_km)} km away</small>
+                </div>
+                <span class="status-pill ${itemClass}">${formatNumber(occupancy)} / ${formatNumber(capacity)}</span>
+              </div>
+            `;
+          }).join("")
+        : '<div class="incident-shelter-empty">No registered shelters found within this radius.</div>';
+      const remainingShelters = Math.max(0, nearbyShelters.length - visibleShelters.length);
 
       return `
       <article class="record-item">
@@ -463,6 +490,10 @@ async function loadIncidents() {
           <small>${escapeHtml(incident.location_name || "Unknown location")}. Reported ${escapeHtml(formatDateTime(incident.reported_at))}.</small>
           <small>${escapeHtml(incident.description || "No description")}</small>
           <small>Nearby shelter occupancy within ${formatNumber(incident.nearby_shelter_radius_km || 30)} km: ${formatNumber(nearbyOccupancy)} / ${formatNumber(nearbyCapacity)} across ${formatNumber(nearbyCount)} ${shelterLabel}.</small>
+          <div class="incident-shelter-list" aria-label="Nearby shelter occupancy">
+            ${shelterRows}
+            ${remainingShelters ? `<small class="incident-shelter-more">+ ${formatNumber(remainingShelters)} more nearby shelters</small>` : ""}
+          </div>
         </div>
         <div class="record-actions">
           <span class="status-pill ${statusClass(incident.severity)}">${escapeHtml(formatLabel(incident.severity || "medium"))}</span>
